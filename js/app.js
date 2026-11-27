@@ -1,0 +1,370 @@
+// Biblioteca · arranque, pestañas, sincronización, inventario de la Estación y ajustes.
+import { crearDocumento, ESTADOS } from "./comun/documento.js";
+import { aRegistros, desdeRegistros } from "./registros.js";
+import { inventarioGuardado, traerInventario } from "./inventario.js";
+import { VERSION, ESQUEMA, estado, ganchos, $, escapar, clonar, preferencia, guardarPreferencia, PALETAS, hace } from "./nucleo.js";
+import { pintarInicio } from "./vistas/inicio.js";
+import { pintarCatalogo, iniciarCatalogo } from "./vistas/catalogo.js";
+import { pintarUniversidad, iniciarUniversidad } from "./vistas/universidad.js";
+import { abrirFicha, abrirAgregar, iniciarFicha } from "./ficha.js";
+
+const AJUSTES = () => ({ tema: "auto", paleta: "morado" });
+const datosIniciales = () => ({ esquema: ESQUEMA, ajustes: AJUSTES(), obras: [], ediciones: [], digitales: [] });
+
+function normalizar(d) {
+  if (!d || typeof d !== "object") return datosIniciales();
+  d.ajustes = { ...AJUSTES(), ...(d.ajustes || {}) };
+  for (const k of ["obras", "ediciones", "digitales"]) if (!Array.isArray(d[k])) d[k] = [];
+  for (const o of d.obras) if (!Array.isArray(o.autores)) o.autores = o.autores ? [o.autores] : [];
+  d.esquema = ESQUEMA;
+  return d;
+}
+
+let listo = false;
+const sync = await crearDocumento({
+  app: "biblioteca",
+  version: VERSION,
+  inicial: datosIniciales,
+  aRegistros,
+  desdeRegistros,
+  pedirContrasena,
+  alCambiar: ({ estado: e, mensaje, datosCambiaron }) => {
+    if (!listo) return;
+    if (datosCambiaron) {
+      estado.datos = normalizar(clonar(sync.datos));
+      aplicarApariencia();
+      if (!document.activeElement?.matches?.("input, textarea, select")) pintar();
+    }
+    pintarEstadoSync(e, mensaje);
+    if (e === ESTADOS.SINCRONIZADO) actualizarInventario();
+  },
+});
+
+function guardar() {
+  sync.guardar(clonar(estado.datos));
+}
+
+// ---------- inventario de la Estación ----------
+let ultimoInventario = 0;
+let errorInventario = "";
+async function actualizarInventario({ forzar = false } = {}) {
+  if (!forzar && Date.now() - ultimoInventario < 60_000) return;
+  ultimoInventario = Date.now();
+  try {
+    const inv = await traerInventario(sync.store);
+    errorInventario = "";
+    if (inv && inv.savedAt !== estado.inventario?.savedAt) {
+      estado.inventario = inv;
+      if (!document.activeElement?.matches?.("input, textarea, select")) pintar();
+    }
+  } catch (e) {
+    errorInventario = e.message || String(e);
+  }
+  if ($("#dialogo-ajustes").open) pintarAjustesSync();
+}
+
+// ---------- apariencia ----------
+function aplicarApariencia() {
+  const { tema, paleta } = estado.datos.ajustes;
+  const real = tema === "claro" || tema === "oscuro" ? tema : matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro";
+  document.documentElement.dataset.tema = real;
+  document.documentElement.dataset.paleta = paleta;
+  $('meta[name="theme-color"]').setAttribute("content", real === "claro" ? "#F7F6F3" : "#1B1A19");
+  try { localStorage.setItem("biblioteca:apariencia", JSON.stringify({ tema, paleta })); } catch {}
+}
+matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => estado.datos && aplicarApariencia());
+
+// ---------- pestañas ----------
+const VISTAS = ["inicio", "catalogo", "universidad"];
+const vistaDeHash = () => {
+  const h = location.hash.slice(1);
+  return VISTAS.includes(h) ? h : null;
+};
+let vista = vistaDeHash() || preferencia("vista", "inicio");
+
+function cambiarVista(nueva) {
+  if (!VISTAS.includes(nueva)) return;
+  const cambio = nueva !== vista;
+  vista = nueva;
+  guardarPreferencia("vista", vista);
+  if (location.hash !== `#${vista}`) history.replaceState(null, "", `#${vista}`);
+  pintar();
+  if (cambio) window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", () => {
+  const libro = location.hash.match(/^#libro\/(.+)$/);
+  if (libro) abrirFicha(decodeURIComponent(libro[1]));
+  else cambiarVista(location.hash.slice(1));
+});
+
+function pintar() {
+  for (const v of VISTAS) $(`#vista-${v}`).classList.toggle("oculto", v !== vista);
+  document.querySelectorAll("[data-vista]").forEach((b) => b.setAttribute("aria-current", b.dataset.vista === vista ? "page" : "false"));
+  if (vista === "inicio") pintarInicio();
+  else if (vista === "catalogo") pintarCatalogo();
+  else pintarUniversidad();
+}
+
+// ---------- estado de sincronización ----------
+const TEXTO_SYNC = {
+  [ESTADOS.SIN_CONFIGURAR]: "Sin conectar",
+  [ESTADOS.BLOQUEADO]: "Falta contraseña",
+  [ESTADOS.SINCRONIZADO]: "Sincronizado",
+  [ESTADOS.PENDIENTE]: "Guardando…",
+  [ESTADOS.SINCRONIZANDO]: "Sincronizando…",
+  [ESTADOS.ERROR]: "Error",
+  [ESTADOS.SIN_CONEXION]: "Sin conexión",
+};
+
+function pintarEstadoSync(e, mensaje) {
+  const b = $("#boton-sync");
+  b.dataset.estado = e;
+  $(".texto", b).textContent = TEXTO_SYNC[e] || e;
+  b.title = mensaje || TEXTO_SYNC[e] || "";
+  const avisos = $("#avisos");
+  if (e === ESTADOS.ERROR) {
+    avisos.innerHTML = `<div class="aviso alerta"><p><b>No se pudo sincronizar.</b> ${escapar(mensaje)} Tus cambios siguen guardados en este dispositivo.</p>
+      <button class="boton" data-accion-app="reintentar">Reintentar</button></div>`;
+  } else if (e === ESTADOS.BLOQUEADO) {
+    avisos.innerHTML = `<div class="aviso alerta"><p>${escapar(mensaje || "Escribe tu contraseña de cifrado para sincronizar en este dispositivo.")}</p>
+      <button class="boton primario" data-accion-app="desbloquear">Escribir contraseña</button></div>`;
+  } else if (e === ESTADOS.SIN_CONFIGURAR && !preferencia("aviso-sync-oculto", false)) {
+    avisos.innerHTML = `<div class="aviso"><p>Conecta tu repo privado de GitHub para tener la biblioteca en el PC y el celular, y para ver lo que sube la Estación del lector.</p>
+      <button class="boton primario" data-accion-app="conectar">Conectar</button>
+      <button class="boton fantasma" data-accion-app="ocultar-aviso-sync">Después</button></div>`;
+  } else avisos.innerHTML = "";
+  if ($("#dialogo-ajustes").open) pintarAjustesSync();
+}
+
+// ---------- toast ----------
+let temporizadorToast;
+function mostrarToast(texto) {
+  document.querySelector(".toast")?.remove();
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.setAttribute("role", "status");
+  t.textContent = texto;
+  (document.querySelector("dialog[open]") || document.body).append(t);
+  clearTimeout(temporizadorToast);
+  temporizadorToast = setTimeout(() => t.remove(), 3500);
+}
+
+ganchos.guardar = guardar;
+ganchos.pintar = pintar;
+ganchos.toast = mostrarToast;
+ganchos.abrirFicha = abrirFicha;
+
+// ---------- clics generales ----------
+document.addEventListener("click", (e) => {
+  const nav = e.target.closest("[data-vista]");
+  if (nav) { e.preventDefault(); cambiarVista(nav.dataset.vista); return; }
+  const f = e.target.closest("[data-ficha]");
+  if (f) { abrirFicha(f.dataset.ficha); return; }
+  const a = e.target.closest("[data-accion]");
+  if (a?.dataset.accion === "agregar") { abrirAgregar({ modo: "nuevo" }); return; }
+  const b = e.target.closest("[data-accion-app]");
+  if (b) {
+    switch (b.dataset.accionApp) {
+      case "conectar": abrirConectar(); break;
+      case "desbloquear": sync.sincronizar({ interactivo: true }); break;
+      case "reintentar": case "sincronizar-ya": sync.sincronizar({ interactivo: true }); break;
+      case "inventario": actualizarInventario({ forzar: true }).then(() => mostrarToast(errorInventario || "Inventario actualizado")); break;
+      case "olvidar-clave":
+        if (confirm("¿Olvidar la contraseña en este dispositivo? Se pedirá otra vez al sincronizar.")) sync.olvidarContrasena();
+        break;
+      case "ocultar-aviso-sync": guardarPreferencia("aviso-sync-oculto", true); $("#avisos").innerHTML = ""; break;
+      case "desconectar":
+        if (confirm("¿Desconectar este dispositivo de GitHub? Los datos siguen aquí y en GitHub; solo deja de sincronizar.")) sync.desconectar();
+        break;
+    }
+  }
+  if (e.target.matches("[data-cerrar]")) e.target.closest("dialog").close();
+});
+
+document.querySelectorAll("dialog").forEach((d) =>
+  d.addEventListener("click", (e) => {
+    if (e.target !== d) return;
+    const r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
+  })
+);
+$("#dialogo-ficha").addEventListener("close", () => {
+  if (location.hash.startsWith("#libro/")) history.replaceState(null, "", `#${vista}`);
+});
+
+// ---------- ajustes ----------
+$("#boton-ajustes").addEventListener("click", abrirAjustes);
+$("#boton-sync").addEventListener("click", () => {
+  if (sync.estado === ESTADOS.SIN_CONFIGURAR) abrirConectar();
+  else sync.sincronizar({ interactivo: true });
+});
+
+function abrirAjustes() {
+  $("#version").textContent = VERSION;
+  pintarAjustesApariencia();
+  pintarAjustesSync();
+  $("#dialogo-ajustes").showModal();
+}
+
+function pintarAjustesApariencia() {
+  const a = estado.datos.ajustes;
+  for (const b of $("#opciones-tema").children) b.setAttribute("aria-pressed", String(b.dataset.tema === a.tema));
+  $("#opciones-paleta").innerHTML = PALETAS.map(
+    (p) => `<button type="button" class="paleta-opcion" data-paleta="${p.id}" aria-pressed="${p.id === a.paleta}">
+      <span class="muestra" style="background:${p.color}"></span>${p.nombre}</button>`
+  ).join("");
+}
+
+$("#opciones-tema").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tema]");
+  if (!b) return;
+  estado.datos.ajustes.tema = b.dataset.tema;
+  aplicarApariencia();
+  pintarAjustesApariencia();
+  guardar();
+});
+$("#opciones-paleta").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-paleta]");
+  if (!b) return;
+  estado.datos.ajustes.paleta = b.dataset.paleta;
+  aplicarApariencia();
+  pintarAjustesApariencia();
+  guardar();
+});
+
+function pintarAjustesSync() {
+  const c = sync.config;
+  const info = $("#info-sync");
+  const botones = $("#botones-sync");
+  const inv = estado.inventario;
+  $("#info-inventario").innerHTML = inv
+    ? `${inv.archivos?.length || 0} archivos · la Estación lo subió ${escapar(hace(new Date(inv.savedAt).toISOString()))}${inv.datos_del_lector ? ` · datos del lector de ${escapar(hace(inv.datos_del_lector))}` : ""}`
+      + (errorInventario ? `<br><span class="error-form">${escapar(errorInventario)}</span>` : "")
+    : errorInventario ? `<span class="error-form">${escapar(errorInventario)}</span>`
+      : "Todavía no hay inventario. En la Estación del lector: Ajustes → Biblioteca.";
+  if (!c) {
+    info.textContent = "No está conectada. Los datos viven solo en este dispositivo.";
+    botones.innerHTML = `<button class="boton primario" data-accion-app="conectar">Conectar con GitHub</button>`;
+    return;
+  }
+  const cuando = sync.ultimaSincronizacion ? new Date(sync.ultimaSincronizacion).toLocaleString("es-CO") : "aún no";
+  info.innerHTML = `Conectada a <code>${escapar(c.usuario)}/${escapar(c.repo)}</code> · ${escapar(TEXTO_SYNC[sync.estado])} · última revisión: ${escapar(cuando)}`;
+  botones.innerHTML = `
+    <button class="boton" data-accion-app="sincronizar-ya">Sincronizar ahora</button>
+    <button class="boton" data-accion-app="inventario">Traer inventario</button>
+    ${sync.estado === ESTADOS.BLOQUEADO ? `<button class="boton" data-accion-app="desbloquear">Escribir contraseña</button>` : ""}
+    <button class="boton" data-accion-app="conectar">Cambiar conexión</button>
+    <button class="boton" data-accion-app="olvidar-clave">Olvidar contraseña aquí</button>
+    <button class="boton peligro" data-accion-app="desconectar">Desconectar</button>`;
+}
+
+// ---------- conectar / contraseña ----------
+function abrirConectar() {
+  const f = $("#form-conectar");
+  const c = sync.config;
+  if (c) { f.usuario.value = c.usuario; f.repo.value = c.repo; }
+  $("#error-conectar").textContent = "";
+  $("#dialogo-conectar").showModal();
+}
+
+$("#form-conectar").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const boton = $("#boton-conectar-ok");
+  boton.disabled = true;
+  boton.textContent = "Probando…";
+  $("#error-conectar").textContent = "";
+  try {
+    $("#dialogo-conectar").close();
+    await sync.configurar({ usuario: f.usuario.value, repo: f.repo.value, token: f.token.value });
+    f.token.value = "";
+    if (sync.estado === ESTADOS.SINCRONIZADO) mostrarToast("Conectado con GitHub");
+  } catch (err) {
+    $("#error-conectar").textContent = err.message || String(err);
+    $("#dialogo-conectar").showModal();
+  } finally {
+    boton.disabled = false;
+    boton.textContent = "Conectar";
+  }
+});
+
+function pedirContrasena({ isNew }) {
+  return new Promise((resolver) => {
+    const dlg = $("#dialogo-desbloquear");
+    const f = $("#form-desbloquear");
+    f.reset();
+    $("#titulo-contrasena").textContent = isNew ? "Crea una contraseña de cifrado" : "Escribe tu contraseña de cifrado";
+    $("#texto-contrasena").textContent = isNew
+      ? "Cifra tus datos antes de subirlos a GitHub. Usa la misma en el PC, en el celular y en la Estación del lector. Si la pierdes, no se pueden recuperar."
+      : "Es la contraseña con la que cifraste tu biblioteca en tu otro dispositivo.";
+    $("#repetir-contrasena").classList.toggle("oculto", !isNew);
+    f.repetir.required = !!isNew;
+    $("#error-desbloquear").textContent = "";
+    const terminar = (valor) => {
+      f.removeEventListener("submit", enviar);
+      dlg.removeEventListener("close", cerrar);
+      if (dlg.open) dlg.close();
+      resolver(valor);
+    };
+    const enviar = (e) => {
+      e.preventDefault();
+      if (isNew && f.contrasena.value.length < 8) { $("#error-desbloquear").textContent = "Usa al menos 8 caracteres."; return; }
+      if (isNew && f.contrasena.value !== f.repetir.value) { $("#error-desbloquear").textContent = "Las contraseñas no coinciden."; return; }
+      terminar(f.contrasena.value);
+    };
+    const cerrar = () => terminar(null);
+    f.addEventListener("submit", enviar);
+    dlg.addEventListener("close", cerrar);
+    dlg.showModal();
+    f.contrasena.focus();
+  });
+}
+
+// ---------- respaldo ----------
+$("#boton-exportar").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify({ app: "biblioteca", version: VERSION, exportado: new Date().toISOString(), datos: estado.datos }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `biblioteca-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+
+$("#archivo-importar").addEventListener("change", async (e) => {
+  const archivo = e.target.files[0];
+  e.target.value = "";
+  if (!archivo) return;
+  try {
+    const json = JSON.parse(await archivo.text());
+    const nuevos = json.app === "biblioteca" ? json.datos : json;
+    if (!nuevos || !Array.isArray(nuevos.obras)) throw new Error("formato");
+    if (!confirm("Esto reemplaza todos los datos actuales por los del respaldo. ¿Seguir?")) return;
+    estado.datos = normalizar(nuevos);
+    guardar();
+    aplicarApariencia();
+    pintar();
+    $("#dialogo-ajustes").close();
+    mostrarToast("Respaldo restaurado");
+  } catch {
+    mostrarToast("Ese archivo no es un respaldo de la Biblioteca.");
+  }
+});
+
+// ---------- arranque ----------
+estado.datos = normalizar(clonar(sync.datos));
+estado.inventario = await inventarioGuardado(sync.store);
+aplicarApariencia();
+iniciarCatalogo();
+iniciarUniversidad();
+iniciarFicha();
+const libroInicial = location.hash.match(/^#libro\/(.+)$/);
+if (!libroInicial) history.replaceState(null, "", `#${vista}`);
+pintar();
+listo = true;
+pintarEstadoSync(sync.estado, sync.mensaje);
+if (libroInicial) abrirFicha(decodeURIComponent(libroInicial[1]));
+sync.iniciar();
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es" data-tema="oscuro" data-paleta="morado">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Biblioteca</title>
+  <meta name="theme-color" content="#1B1A19">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="img/icono-192.png">
+  <script>
+    // Aplica el tema antes de pintar para que no parpadee.
+    try {
+      const a = JSON.parse(localStorage.getItem("biblioteca:apariencia") || "{}");
+      const tema = a.tema === "claro" || a.tema === "oscuro" ? a.tema
+        : (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
+      document.documentElement.dataset.tema = tema;
+      if (a.paleta) document.documentElement.dataset.paleta = a.paleta;
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">
+      <span class="marca-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15.2 5.3l3.8-1 3.6 14.5-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+      <span class="marca-texto">Biblioteca</span>
+    </div>
+    <nav class="pestanas" aria-label="Secciones">
+      <a href="#inicio" data-vista="inicio">Inicio</a>
+      <a href="#catalogo" data-vista="catalogo">Biblioteca</a>
+      <a href="#universidad" data-vista="universidad">Universidad</a>
+    </nav>
+    <div class="espaciador"></div>
+    <button id="boton-sync" class="boton fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
+      <span class="punto"></span><span class="texto">Sin conectar</span>
+    </button>
+    <button id="boton-ajustes" class="boton boton-icono" title="Ajustes" aria-label="Ajustes">⚙︎</button>
+  </header>
+
+  <main>
+    <div id="avisos"></div>
+    <section id="vista-inicio" class="vista oculto"></section>
+    <section id="vista-catalogo" class="vista oculto"></section>
+    <section id="vista-universidad" class="vista oculto"></section>
+  </main>
+
+  <nav class="barra-inferior" aria-label="Secciones">
+    <a href="#inicio" data-vista="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 5.5a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 5.5v13M12 5.5v13M21 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Leyendo</span></a>
+    <a href="#catalogo" data-vista="catalogo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15.2 5.3l3.8-1 3.6 14.5-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Biblioteca</span></a>
+    <button type="button" class="agregar-inferior" data-accion="agregar" aria-label="Agregar libro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <a href="#universidad" data-vista="universidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 9 12 5 2 9l10 4 10-4zM6 10.6V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Universidad</span></a>
+  </nav>
+
+  <!-- Ficha de un libro -->
+  <dialog id="dialogo-ficha" class="dialogo-ancho">
+    <div class="dialogo-cuerpo" id="ficha-cuerpo"></div>
+    <div class="dialogo-pie" id="ficha-pie"></div>
+  </dialog>
+
+  <!-- Agregar / editar ejemplar en papel -->
+  <dialog id="dialogo-agregar">
+    <form method="dialog" id="form-agregar">
+      <div class="dialogo-cuerpo">
+        <h2 id="titulo-agregar">Agregar libro en papel</h2>
+        <div class="fila-isbn">
+          <label class="campo"><span>ISBN</span><input type="text" name="isbn" inputmode="numeric" autocomplete="off" placeholder="978…"></label>
+          <button type="button" class="boton" id="boton-buscar-isbn">Buscar</button>
+          <button type="button" class="boton primario" id="boton-escanear">Escanear</button>
+        </div>
+        <div id="caja-camara" class="caja-camara oculto">
+          <video id="video-camara" playsinline muted></video>
+          <span class="guia-camara"></span>
+          <button type="button" class="boton" id="boton-cerrar-camara">Cerrar cámara</button>
+        </div>
+        <p class="ayuda-chica" id="agregar-estado"></p>
+        <div class="agregar-con-portada">
+          <div id="agregar-portada" class="agregar-portada"></div>
+          <div class="agregar-campos">
+            <div id="agregar-obra-campos">
+              <label class="campo"><span>Título</span><input type="text" name="titulo" maxlength="300" autocomplete="off"></label>
+              <label class="campo"><span>Autor(es)</span><input type="text" name="autores" maxlength="300" autocomplete="off" placeholder="Separa varios con ;"></label>
+              <div class="fila-campos">
+                <label class="campo"><span>Categoría</span><select name="categoria"></select></label>
+                <label class="campo"><span>Estado</span>
+                  <select name="estadoLectura"><option value="">—</option><option value="por-leer">Por leer</option><option value="leyendo">Leyendo</option><option value="terminado">Terminado</option></select></label>
+              </div>
+              <label class="campo"><span>Año de la obra original (opcional)</span><input type="number" name="anioOriginal" min="-800" max="2100" inputmode="numeric"></label>
+            </div>
+            <div class="fila-campos">
+              <label class="campo"><span>Editorial</span><input type="text" name="editorial" maxlength="120" autocomplete="off"></label>
+              <label class="campo"><span>Traductor</span><input type="text" name="traductor" maxlength="160" autocomplete="off"></label>
+            </div>
+            <div class="fila-campos tres">
+              <label class="campo"><span>Año de la edición</span><input type="number" name="anio" min="1400" max="2100" inputmode="numeric"></label>
+              <label class="campo"><span>Páginas</span><input type="number" name="paginas" min="1" max="20000" inputmode="numeric"></label>
+              <label class="campo"><span>Colección</span><input type="text" name="coleccion" maxlength="120" autocomplete="off"></label>
+            </div>
+          </div>
+        </div>
+        <p class="error-form" id="agregar-error"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton peligro izquierda oculto" id="boton-borrar-edicion">Borrar</button>
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Editar datos de la obra -->
+  <dialog id="dialogo-editar">
+    <form method="dialog" id="form-editar">
+      <div class="dialogo-cuerpo">
+        <h2>Editar datos</h2>
+        <label class="campo"><span>Título</span><input type="text" name="titulo" required maxlength="300" autocomplete="off"></label>
+        <label class="campo"><span>Autor(es)</span><input type="text" name="autores" maxlength="300" autocomplete="off" placeholder="Separa varios con ;"></label>
+        <div class="fila-campos">
+          <label class="campo"><span>Año de la obra</span><input type="number" name="anio" min="-800" max="2100" inputmode="numeric"></label>
+          <label class="campo"><span>Categoría</span><select name="categoria"></select></label>
+        </div>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Unir un archivo con una obra -->
+  <dialog id="dialogo-unir">
+    <div class="dialogo-cuerpo">
+      <h2 id="unir-titulo">Unir</h2>
+      <input type="search" id="unir-buscar" class="buscador" placeholder="Buscar…" autocomplete="off">
+      <div id="unir-lista" class="lista-elegir"></div>
+    </div>
+    <div class="dialogo-pie"><button type="button" class="boton" data-cerrar>Cerrar</button></div>
+  </dialog>
+
+  <!-- Ajustes -->
+  <dialog id="dialogo-ajustes">
+    <div class="dialogo-cuerpo">
+      <h2>Ajustes</h2>
+      <div class="ajustes-seccion">
+        <h3>Tema</h3>
+        <div class="segmentado" id="opciones-tema">
+          <button type="button" data-tema="auto">Automático</button>
+          <button type="button" data-tema="claro">Claro</button>
+          <button type="button" data-tema="oscuro">Oscuro</button>
+        </div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Color</h3>
+        <div class="paletas" id="opciones-paleta"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Sincronización</h3>
+        <p class="info-sync" id="info-sync"></p>
+        <div class="botones-fila" id="botones-sync"></div>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Estación del lector</h3>
+        <p class="info-sync" id="info-inventario"></p>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Respaldo</h3>
+        <div class="botones-fila">
+          <button type="button" class="boton" id="boton-exportar">Descargar respaldo (.json)</button>
+          <label class="boton">Restaurar respaldo<input type="file" id="archivo-importar" accept=".json,application/json" hidden></label>
+        </div>
+      </div>
+      <p class="ayuda" style="color:var(--texto-3);font-size:12px;margin:0">Biblioteca · versión <span id="version"></span></p>
+    </div>
+    <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Listo</button></div>
+  </dialog>
+
+  <!-- Conectar con GitHub -->
+  <dialog id="dialogo-conectar">
+    <form method="dialog" id="form-conectar">
+      <div class="dialogo-cuerpo">
+        <h2>Conectar con GitHub</h2>
+        <div class="fila-campos">
+          <label class="campo"><span>Tu usuario de GitHub</span><input type="text" name="usuario" required value="airktcher27" autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+          <label class="campo"><span>Repo de datos (privado)</span><input type="text" name="repo" required value="biblioteca-datos" autocapitalize="off" spellcheck="false"></label>
+        </div>
+        <label class="campo"><span>Token (fine-grained)</span><input type="password" name="token" required autocomplete="off" spellcheck="false">
+          <div class="ayuda">Solo con permiso <b>Contents: Read and write</b> sobre el repo de datos.</div></label>
+        <p class="ayuda" style="font-size:12.5px;color:var(--texto-3)">Después te pido la contraseña de cifrado.</p>
+        <p class="error-form" id="error-conectar"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok" id="boton-conectar-ok">Conectar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Contraseña de cifrado -->
+  <dialog id="dialogo-desbloquear">
+    <form method="dialog" id="form-desbloquear">
+      <div class="dialogo-cuerpo">
+        <h2 id="titulo-contrasena">Escribe tu contraseña de cifrado</h2>
+        <p class="info-sync" id="texto-contrasena"></p>
+        <label class="campo"><span>Contraseña</span><input type="password" name="contrasena" required autocomplete="current-password"></label>
+        <label class="campo oculto" id="repetir-contrasena"><span>Repítela</span><input type="password" name="repetir" autocomplete="new-password"></label>
+        <p class="ayuda" style="font-size:12.5px;color:var(--texto-3)">Queda guardada de forma protegida en este dispositivo: no se vuelve a pedir.</p>
+        <p class="error-form" id="error-desbloquear"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Ahora no</button>
+        <button type="submit" class="boton primario" value="ok">Continuar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

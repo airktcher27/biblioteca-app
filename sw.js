@@ -1,0 +1,34 @@
+// Permite abrir la app sin internet. Siempre intenta traer la versión nueva primero.
+const CACHE = "biblioteca-v0.1.0";
+const ARCHIVOS = [
+  "./", "index.html", "css/estilos.css",
+  "js/app.js", "js/nucleo.js", "js/registros.js", "js/modelo.js", "js/inventario.js", "js/isbn.js", "js/ficha.js",
+  "js/vistas/piezas.js", "js/vistas/inicio.js", "js/vistas/catalogo.js", "js/vistas/universidad.js",
+  "js/comun/sync.js", "js/comun/crypto.js", "js/comun/github.js", "js/comun/merge.js",
+  "js/comun/store.js", "js/comun/errors.js", "js/comun/documento.js",
+  "manifest.webmanifest", "img/icono.svg", "img/icono-192.png",
+];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return; // GitHub, portadas y búsquedas: nunca se guardan aquí
+  e.respondWith(
+    fetch(e.request.url, { cache: "no-cache" })
+      .then((r) => {
+        const copia = r.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copia));
+        return r;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
+  );
+});
