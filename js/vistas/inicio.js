@@ -1,12 +1,12 @@
 // Inicio: lo que estás leyendo (en papel y en el lector), lo que sigue y lo que terminaste este año.
 import { $, estado, escapar, hace } from "../nucleo.js";
-import { construir } from "../modelo.js";
+import { construir, resumenRuta } from "../modelo.js";
 import { tarjetaLeyendo, tarjetaLibro, vacio } from "./piezas.js";
 
 export function pintarInicio() {
   const raiz = $("#vista-inicio");
   const todas = construir();
-  const libros = todas.filter((e) => !e.universidad);
+  const libros = todas.filter((e) => !e.universidad && !e.soloDeseo);
   // Las lecturas de clase (que se leen por capítulos) no van aquí: tienen su propia pestaña.
   const leyendo = libros.filter((e) => e.estado === "leyendo")
     .sort((a, b) => (b.ultimaVez || "").localeCompare(a.ultimaVez || ""));
@@ -46,6 +46,8 @@ export function pintarInicio() {
       <div class="lista-clase">${clase.slice(0, 6).map((e) => `<button type="button" class="fila-clase" data-ficha="${escapar(e.id)}">
         <b>${escapar(e.titulo)}</b><small>${escapar(e.materia || "")} · ${escapar(hace(e.ultimaVez))}</small></button>`).join("")}</div>` : ""}
 
+    ${seccionRutas(todas)}
+
     <h2 class="titulo-seccion">Por leer <span class="contador">${porLeer.length}</span></h2>
     ${porLeer.length ? `<div class="carrusel">${porLeer.map(tarjetaLibro).join("")}</div>`
       : `<p class="vacio">Marca libros como <b>Por leer</b> y aparecerán aquí.</p>`}
@@ -57,4 +59,21 @@ export function pintarInicio() {
     <p class="ayuda-chica pie-inventario">${inv
       ? `Datos del lector: ${escapar(inv.datos_del_lector ? hace(inv.datos_del_lector) : "sin conectar todavía")} · inventario de la Estación: ${escapar(hace(inv.generado))}`
       : "La Estación todavía no ha subido el inventario de tu carpeta Lecturas."}</p>`;
+}
+
+// Lo que sigue en cada ruta que tienes a medias (máximo 4).
+function seccionRutas(entradas) {
+  const filas = (estado.datos.rutas || []).map((r) => ({ r, s: resumenRuta(r, entradas) }))
+    .filter(({ s }) => s.siguiente)
+    .sort((a, b) => (b.r.actualizada || b.r.creada || "").localeCompare(a.r.actualizada || a.r.creada || ""))
+    .slice(0, 4);
+  if (!filas.length) return "";
+  return `<h2 class="titulo-seccion">Sigue en tus rutas <a href="#rutas" data-vista="rutas" class="ver-todo">Ver rutas</a></h2>
+    <div class="lista-clase">${filas.map(({ r, s }) => {
+      const x = s.siguiente;
+      const t = x.entrada?.titulo || x.paso.texto;
+      const attr = x.entrada ? `data-ficha="${escapar(x.entrada.id)}"` : `data-ir-ruta="${escapar(r.id)}"`;
+      return `<button type="button" class="fila-clase" ${attr}>
+        <b>${escapar(t)}</b><small>${escapar(r.nombre)} · paso ${x.i + 1} de ${s.total}${x.entrada?.soloDeseo ? " · todavía no lo tienes" : ""}</small></button>`;
+    }).join("")}</div>`;
 }

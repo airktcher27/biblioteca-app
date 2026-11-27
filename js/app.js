@@ -6,16 +6,19 @@ import { VERSION, ESQUEMA, estado, ganchos, $, escapar, clonar, preferencia, gua
 import { pintarInicio } from "./vistas/inicio.js";
 import { pintarCatalogo, iniciarCatalogo } from "./vistas/catalogo.js";
 import { pintarUniversidad, iniciarUniversidad } from "./vistas/universidad.js";
-import { abrirFicha, abrirAgregar, iniciarFicha } from "./ficha.js";
+import { pintarRutas, iniciarRutas, abrirRuta, agregarEnRutas } from "./vistas/rutas.js";
+import { pintarDeseos, iniciarDeseos } from "./vistas/deseos.js";
+import { abrirFicha, abrirAgregar, iniciarFicha, cumplirDeseos } from "./ficha.js";
 
 const AJUSTES = () => ({ tema: "auto", paleta: "morado" });
-const datosIniciales = () => ({ esquema: ESQUEMA, ajustes: AJUSTES(), obras: [], ediciones: [], digitales: [] });
+const datosIniciales = () => ({ esquema: ESQUEMA, ajustes: AJUSTES(), obras: [], ediciones: [], digitales: [], rutas: [] });
 
 function normalizar(d) {
   if (!d || typeof d !== "object") return datosIniciales();
   d.ajustes = { ...AJUSTES(), ...(d.ajustes || {}) };
-  for (const k of ["obras", "ediciones", "digitales"]) if (!Array.isArray(d[k])) d[k] = [];
+  for (const k of ["obras", "ediciones", "digitales", "rutas"]) if (!Array.isArray(d[k])) d[k] = [];
   for (const o of d.obras) if (!Array.isArray(o.autores)) o.autores = o.autores ? [o.autores] : [];
+  for (const r of d.rutas) if (!Array.isArray(r.pasos)) r.pasos = [];
   d.esquema = ESQUEMA;
   return d;
 }
@@ -75,7 +78,7 @@ function aplicarApariencia() {
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => estado.datos && aplicarApariencia());
 
 // ---------- pestañas ----------
-const VISTAS = ["inicio", "catalogo", "universidad"];
+const VISTAS = ["inicio", "catalogo", "rutas", "deseos", "universidad"];
 const vistaDeHash = () => {
   const h = location.hash.slice(1);
   return VISTAS.includes(h) ? h : null;
@@ -97,11 +100,23 @@ window.addEventListener("hashchange", () => {
   else cambiarVista(location.hash.slice(1));
 });
 
+function irA(nueva, extra) {
+  if (nueva === "rutas" && extra) abrirRuta(extra);
+  cambiarVista(nueva);
+}
+
 function pintar() {
+  const llegados = cumplirDeseos();
+  if (llegados.length) {
+    guardar();
+    mostrarToast(llegados.length === 1 ? `“${llegados[0].titulo}” ya está en tu biblioteca: salió de deseos` : `${llegados.length} deseos ya están en tu biblioteca`);
+  }
   for (const v of VISTAS) $(`#vista-${v}`).classList.toggle("oculto", v !== vista);
   document.querySelectorAll("[data-vista]").forEach((b) => b.setAttribute("aria-current", b.dataset.vista === vista ? "page" : "false"));
   if (vista === "inicio") pintarInicio();
   else if (vista === "catalogo") pintarCatalogo();
+  else if (vista === "rutas") pintarRutas();
+  else if (vista === "deseos") pintarDeseos();
   else pintarUniversidad();
 }
 
@@ -153,15 +168,22 @@ ganchos.guardar = guardar;
 ganchos.pintar = pintar;
 ganchos.toast = mostrarToast;
 ganchos.abrirFicha = abrirFicha;
+ganchos.irA = irA;
 
 // ---------- clics generales ----------
 document.addEventListener("click", (e) => {
+  const ir = e.target.closest("[data-ir-ruta]");
+  if (ir) { irA("rutas", ir.dataset.irRuta); return; }
   const nav = e.target.closest("[data-vista]");
   if (nav) { e.preventDefault(); cambiarVista(nav.dataset.vista); return; }
   const f = e.target.closest("[data-ficha]");
   if (f) { abrirFicha(f.dataset.ficha); return; }
   const a = e.target.closest("[data-accion]");
-  if (a?.dataset.accion === "agregar") { abrirAgregar({ modo: "nuevo" }); return; }
+  if (a?.dataset.accion === "agregar") {
+    if (vista === "rutas" && a.classList.contains("agregar-inferior")) agregarEnRutas();
+    else abrirAgregar({ modo: vista === "deseos" ? "deseo" : "nuevo" });
+    return;
+  }
   const b = e.target.closest("[data-accion-app]");
   if (b) {
     switch (b.dataset.accionApp) {
@@ -356,6 +378,8 @@ estado.inventario = await inventarioGuardado(sync.store);
 aplicarApariencia();
 iniciarCatalogo();
 iniciarUniversidad();
+iniciarRutas();
+iniciarDeseos();
 iniciarFicha();
 const libroInicial = location.hash.match(/^#libro\/(.+)$/);
 if (!libroInicial) history.replaceState(null, "", `#${vista}`);

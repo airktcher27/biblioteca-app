@@ -111,11 +111,16 @@ export async function buscarISBN(texto) {
 }
 
 // Enlaces para buscarlo a mano cuando ninguna fuente lo tiene.
-export const enlacesTiendas = (isbn) => [
-  ["Buscalibre", `https://www.buscalibre.com.co/libros/search?q=${isbn}`],
-  ["Librería Nacional", `https://www.librerianacional.com/${isbn}`],
-  ["Google", `https://www.google.com/search?q=${isbn}+libro`],
-];
+// Acepta un ISBN o un texto ("Psicopolítica Han"). Librería Nacional solo sirve con ISBN.
+export const enlacesTiendas = (q) => {
+  const t = encodeURIComponent(String(q || "").trim());
+  const esIsbn = /^\d{10,13}$/.test(String(q || "").trim());
+  return [
+    ["Buscalibre", `https://www.buscalibre.com.co/libros/search?q=${t}`],
+    ...(esIsbn ? [["Librería Nacional", `https://www.librerianacional.com/${t}`]] : []),
+    ["Google", `https://www.google.com/search?q=${t}+libro`],
+  ];
+};
 
 // ---------- escáner con la cámara ----------
 // Usa el lector de códigos del navegador si existe (Chrome en Android); si no (PC, iPhone, Firefox),

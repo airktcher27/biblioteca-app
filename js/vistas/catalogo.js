@@ -43,7 +43,7 @@ export function iniciarCatalogo() {
 export function pintarCatalogo() {
   const raiz = $("#vista-catalogo");
   const cats = categorias();
-  const sinDatos = construir().filter((e) => e.obra?.sinDatos).length;
+  const sinDatos = construir().filter((e) => e.obra?.sinDatos && !e.soloDeseo).length;
   if (filtro === "sin-datos" && !sinDatos) filtro = "todo";
   const enfocado = document.activeElement?.id === "buscar";
   raiz.innerHTML = `
@@ -86,7 +86,7 @@ function pasaFiltro(e) {
 
 function pintarLista() {
   const q = plano2(texto).split(" ").filter(Boolean);
-  let lista = construir().filter((e) => !e.universidad).filter(pasaFiltro);
+  let lista = construir().filter((e) => !e.universidad && !e.soloDeseo).filter(pasaFiltro);
   if (q.length) {
     lista = lista.filter((e) => {
       const hay = plano2([e.titulo, autoresTexto(e.autores), ...(e.autores || []), e.categoria,

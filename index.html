@@ -29,6 +29,8 @@
     <nav class="pestanas" aria-label="Secciones">
       <a href="#inicio" data-vista="inicio">Inicio</a>
       <a href="#catalogo" data-vista="catalogo">Biblioteca</a>
+      <a href="#rutas" data-vista="rutas">Rutas</a>
+      <a href="#deseos" data-vista="deseos">Deseos</a>
       <a href="#universidad" data-vista="universidad">Universidad</a>
     </nav>
     <div class="espaciador"></div>
@@ -42,13 +44,17 @@
     <div id="avisos"></div>
     <section id="vista-inicio" class="vista oculto"></section>
     <section id="vista-catalogo" class="vista oculto"></section>
+    <section id="vista-rutas" class="vista oculto"></section>
+    <section id="vista-deseos" class="vista oculto"></section>
     <section id="vista-universidad" class="vista oculto"></section>
   </main>
 
   <nav class="barra-inferior" aria-label="Secciones">
     <a href="#inicio" data-vista="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 5.5a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 5.5v13M12 5.5v13M21 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Leyendo</span></a>
     <a href="#catalogo" data-vista="catalogo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15.2 5.3l3.8-1 3.6 14.5-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Biblioteca</span></a>
-    <button type="button" class="agregar-inferior" data-accion="agregar" aria-label="Agregar libro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <button type="button" class="agregar-inferior" data-accion="agregar" aria-label="Agregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <a href="#rutas" data-vista="rutas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V9a4 4 0 0 1 4-4h6M18 9v6a4 4 0 0 1-4 4H8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Rutas</span></a>
+    <a href="#deseos" data-vista="deseos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Deseos</span></a>
     <a href="#universidad" data-vista="universidad"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 9 12 5 2 9l10 4 10-4zM6 10.6V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Universidad</span></a>
   </nav>
 
@@ -89,10 +95,23 @@
               <label class="campo"><span>Autor(es)</span><input type="text" name="autores" maxlength="300" autocomplete="off" placeholder="Separa varios con ;"></label>
               <div class="fila-campos">
                 <label class="campo"><span>Categoría</span><select name="categoria"></select></label>
-                <label class="campo"><span>Estado</span>
+                <label class="campo" id="campo-estado"><span>Estado</span>
                   <select name="estadoLectura"><option value="">—</option><option value="por-leer">Por leer</option><option value="leyendo">Leyendo</option><option value="terminado">Terminado</option></select></label>
               </div>
               <label class="campo"><span>Año de la obra original (opcional)</span><input type="number" name="anioOriginal" min="-800" max="2100" inputmode="numeric"></label>
+            </div>
+            <div id="agregar-deseo-campos" class="oculto">
+              <div class="fila-campos">
+                <label class="campo"><span>Lo quiero</span>
+                  <select name="formatoDeseo"><option value="papel">En papel</option><option value="digital">En digital</option><option value="cualquiera">Papel o digital</option></select></label>
+                <label class="campo"><span>¿Qué tan pronto?</span>
+                  <select name="prioridad"><option value="1">Pronto</option><option value="2">Cuando pueda</option><option value="3">Algún día</option></select></label>
+              </div>
+              <div class="fila-campos">
+                <label class="campo"><span>Precio que viste (opcional)</span><input type="text" name="precio" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="$ 0"></label>
+                <label class="campo"><span>Nota</span><input type="text" name="notaDeseo" maxlength="300" autocomplete="off" placeholder="Dónde lo viste, para qué ruta…"></label>
+              </div>
+              <p class="ayuda-chica">Editorial y traductor: la edición que quieres conseguir.</p>
             </div>
             <div class="fila-campos">
               <label class="campo"><span>Editorial</span><input type="text" name="editorial" maxlength="120" autocomplete="off"></label>
@@ -143,6 +162,57 @@
       <div id="unir-lista" class="lista-elegir"></div>
     </div>
     <div class="dialogo-pie"><button type="button" class="boton" data-cerrar>Cerrar</button></div>
+  </dialog>
+
+  <!-- Decisión de edición -->
+  <dialog id="dialogo-decision">
+    <form method="dialog" id="form-decision">
+      <div class="dialogo-cuerpo">
+        <h2>Decisión de edición</h2>
+        <p class="ayuda-chica" id="decision-libro"></p>
+        <h3 class="subtitulo">La que elegí</h3>
+        <div class="fila-campos tres">
+          <label class="campo"><span>Editorial</span><input type="text" name="editorial" maxlength="120" autocomplete="off"></label>
+          <label class="campo"><span>Traductor</span><input type="text" name="traductor" maxlength="160" autocomplete="off"></label>
+          <label class="campo"><span>Año</span><input type="number" name="anio" min="1400" max="2100" inputmode="numeric"></label>
+        </div>
+        <label class="campo"><span>Por qué</span><textarea name="motivo" rows="2" maxlength="1000" placeholder="Traducción directa del alemán, notas del traductor, edición crítica…"></textarea></label>
+        <h3 class="subtitulo">Las que descarté</h3>
+        <div id="lista-descartadas" class="lista-descartadas"></div>
+        <button type="button" class="boton chico" id="boton-otra-descartada">+ Otra</button>
+        <p class="error-form" id="error-decision"></p>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton peligro izquierda oculto" id="boton-quitar-decision">Quitar</button>
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Crear / editar una ruta -->
+  <dialog id="dialogo-ruta">
+    <form method="dialog" id="form-ruta">
+      <div class="dialogo-cuerpo">
+        <h2 id="titulo-ruta">Nueva ruta</h2>
+        <label class="campo"><span>Nombre</span><input type="text" name="nombre" required maxlength="120" autocomplete="off" placeholder="Formación psicoanalítica, Escuela de Frankfurt…"></label>
+        <label class="campo"><span>De qué se trata (opcional)</span><textarea name="descripcion" rows="2" maxlength="600"></textarea></label>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Agregar pasos a una ruta -->
+  <dialog id="dialogo-paso">
+    <div class="dialogo-cuerpo">
+      <h2 id="paso-titulo">Agregar paso</h2>
+      <input type="search" id="paso-buscar" class="buscador" placeholder="Busca en tu biblioteca, o escribe algo que aún no tienes…" autocomplete="off">
+      <div id="paso-lista" class="lista-elegir"></div>
+    </div>
+    <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Listo</button></div>
   </dialog>
 
   <!-- Ajustes -->

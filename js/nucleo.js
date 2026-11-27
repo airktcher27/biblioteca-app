@@ -1,17 +1,18 @@
 // Núcleo compartido: estado, utilidades y catálogos.
 
-export const VERSION = "0.1.4";
+export const VERSION = "0.2.1";
 export const ESQUEMA = 1;
 
 // datos: lo que se sincroniza (obras, ediciones en papel, vínculos con archivos digitales).
 // inventario: lo que sube la Estación del lector (archivos de tu carpeta Lecturas).
 export const estado = { datos: null, inventario: null };
 
-export const ganchos = { guardar: () => {}, pintar: () => {}, toast: () => {}, abrirFicha: () => {} };
+export const ganchos = { guardar: () => {}, pintar: () => {}, toast: () => {}, abrirFicha: () => {}, irA: () => {} };
 export const guardar = (o) => ganchos.guardar(o);
 export const pintar = () => ganchos.pintar();
 export const toast = (t, o) => ganchos.toast(t, o);
 export const abrirFicha = (id) => ganchos.abrirFicha(id);
+export const irA = (vista, extra) => ganchos.irA(vista, extra);
 
 // ---------- utilidades ----------
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
@@ -97,6 +98,30 @@ export const PALETAS = [
   { id: "rosa", nombre: "Rosa", color: "#D4537E" },
   { id: "ambar", nombre: "Ámbar", color: "#BA7517" },
 ];
+
+// Lo que quieres conseguir: en qué formato y qué tan pronto.
+export const FORMATOS_DESEO = { papel: "En papel", digital: "En digital", cualquiera: "Papel o digital" };
+export const PRIORIDADES = { 1: "Pronto", 2: "Cuando pueda", 3: "Algún día" };
+
+// Colores de subrayado de KOReader y lo que significa cada uno para ti (los mismos de tus notas HTML).
+export const COLORES_SUBRAYADO = {
+  purple: { nombre: "Morado", hex: "#8e4ec6", significa: "Ideas centrales" },
+  yellow: { nombre: "Amarillo", hex: "#e0b400", significa: "Definiciones" },
+  red: { nombre: "Rojo", hex: "#e5484d", significa: "Clave para el parcial" },
+  cyan: { nombre: "Cian", hex: "#0fa5c4", significa: "Ejemplo / Otros" },
+  gray: { nombre: "Gris", hex: "#8b8d98", significa: "Extras" },
+  orange: { nombre: "Naranja", hex: "#f76b15", significa: "" },
+  green: { nombre: "Verde", hex: "#30a46c", significa: "" },
+  blue: { nombre: "Azul", hex: "#3e63dd", significa: "" },
+};
+export const colorSubrayado = (c) => COLORES_SUBRAYADO[c === "olive" ? "cyan" : c] || COLORES_SUBRAYADO.yellow;
+
+// "45.900" / "45900" / "$ 45 900" → 45900 (pesos)
+export function pesos(texto) {
+  const n = Number(String(texto ?? "").replace(/[^0-9]/g, ""));
+  return n > 0 ? n : null;
+}
+export const formatoPesos = (n) => (n ? "$" + Math.round(n).toLocaleString("es-CO") : "");
 
 // Color estable a partir de un texto (para las portadas sin imagen).
 export function colorDe(texto) {

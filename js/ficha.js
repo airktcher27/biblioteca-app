@@ -1,8 +1,9 @@
 // Ficha de un libro y los diálogos para agregar, editar y unir.
-import { $, estado, escapar, guardar, pintar, toast, nuevoId, numero, hoyISO, hace, porcentaje, ESTADOS_LECTURA, plano2 } from "./nucleo.js";
-import { construir, buscarEntrada, categorias, autoresTexto, normalizarISBN, portadaISBN } from "./modelo.js";
+import { $, estado, escapar, guardar, pintar, toast, nuevoId, numero, hoyISO, hace, porcentaje, ESTADOS_LECTURA, plano2, irA,
+  FORMATOS_DESEO, PRIORIDADES, pesos, formatoPesos, COLORES_SUBRAYADO, colorSubrayado, fechaCorta } from "./nucleo.js";
+import { construir, buscarEntrada, categorias, autoresTexto, normalizarISBN, portadaISBN, subrayadosDe, rutasCon } from "./modelo.js";
 import { buscarISBN, escanear, puedeEscanear, enlacesTiendas } from "./isbn.js";
-import { portada, barra } from "./vistas/piezas.js";
+import { portada, barra, decisionHTML } from "./vistas/piezas.js";
 
 let abierta = null; // id de la entrada en la ficha
 
@@ -20,6 +21,7 @@ function recDigital(huella) {
 export function abrirFicha(id) {
   const e = buscarEntrada(id);
   if (!e) { toast("Ese libro ya no está."); return; }
+  if (abierta !== id) { filtroSubr = "todo"; verTodosSubr = false; }
   abierta = id;
   pintarFicha(e);
   const d = $("#dialogo-ficha");
@@ -62,10 +64,12 @@ function pintarFicha(e) {
         <button type="button" class="boton" data-ficha-accion="editar">Escribirlos</button>
       </div></div>` : ""}
 
+    ${deseoHTML(e)}
+
     ${e.tipo === "obra" ? `
     <section class="ficha-seccion">
       <h3>En papel</h3>
-      ${ed.length ? ed.map(edicionHTML).join("") : `<p class="vacio">No tienes este libro en papel.</p>`}
+      ${ed.length ? ed.map(edicionHTML).join("") : `<p class="vacio">${e.soloDeseo ? "Todavía no lo tienes." : "No tienes este libro en papel."}</p>`}
       ${est === "leyendo" && paginaEd ? `<label class="campo-pagina">Voy en la página
         <input type="number" min="0" inputmode="numeric" id="ficha-pagina" value="${paginaEd.pagina || ""}" data-edicion="${paginaEd.id}">
         ${paginaEd.paginas ? `de ${paginaEd.paginas}` : ""}</label>` : ""}
@@ -85,8 +89,19 @@ function pintarFicha(e) {
       <div class="botones-fila">
         <button type="button" class="boton" data-ficha-accion="unir-obra">Unir con un libro de la biblioteca</button>
         <button type="button" class="boton" data-ficha-accion="crear-ficha">Crear ficha</button>
+        <button type="button" class="boton" data-ficha-accion="quiero" data-formato="papel">Lo quiero en papel</button>
       </div>
     </section>` : ""}
+
+    ${subrayadosHTML(e)}
+
+    ${o ? `<section class="ficha-seccion">
+      <h3>Decisión de edición</h3>
+      ${o.decision ? decisionHTML(o.decision) + `<p class="ayuda-chica">Anotada el ${escapar(fechaCorta(o.decision.fecha))}</p>` : `<p class="ayuda-chica">Qué edición o traducción elegiste, por qué, y cuáles descartaste.</p>`}
+      <button type="button" class="boton" data-ficha-accion="decision">${o.decision ? "Editar decisión" : "Anotar decisión de edición"}</button>
+    </section>` : ""}
+
+    ${rutasHTML(e)}
 
     ${o ? `<section class="ficha-seccion">
       <h3>Notas</h3>
@@ -129,6 +144,201 @@ function digitalHTML(g, e) {
   </div>`;
 }
 
+// ---------- deseo, subrayados y rutas en la ficha ----------
+let filtroSubr = "todo";
+let verTodosSubr = false;
+const SUBR_VISIBLES = 8;
+
+function deseoHTML(e) {
+  if (e.universidad) return "";
+  const d = e.deseo;
+  if (!d) {
+    if (e.tipo !== "obra") return "";
+    const falta = [!e.enPapel ? "papel" : null, !e.digitales.length ? "digital" : null].filter(Boolean);
+    if (!falta.length) return "";
+    return `<div class="botones-fila quiero-fila">${falta.map((f) =>
+      `<button type="button" class="boton chico fantasma" data-ficha-accion="quiero" data-formato="${f}">☆ Lo quiero en ${f}</button>`).join("")}</div>`;
+  }
+  const busqueda = d.isbn || [e.titulo, autoresTexto(e.autores)].filter(Boolean).join(" ");
+  const edicion = [d.editorial, d.traductor ? `trad. ${d.traductor}` : ""].filter(Boolean).join(" · ");
+  return `<div class="caja-deseo">
+    <p><b>★ ${escapar(FORMATOS_DESEO[d.formato] || FORMATOS_DESEO.papel)}</b> · ${escapar(PRIORIDADES[d.prioridad || 2])}
+      ${pesos(d.precio) ? ` · ${formatoPesos(pesos(d.precio))}` : ""}${edicion ? ` · ${escapar(edicion)}` : ""}</p>
+    ${d.nota ? `<p class="deseo-nota">${escapar(d.nota)}</p>` : ""}
+    <div class="botones-fila">
+      ${enlacesTiendas(busqueda).map(([n, u]) => `<a class="boton chico" href="${escapar(u)}" target="_blank" rel="noopener">${n}</a>`).join("")}
+      <button type="button" class="boton chico" data-ficha-accion="deseo-editar">Editar deseo</button>
+      <button type="button" class="boton chico fantasma" data-ficha-accion="deseo-quitar">Quitar de deseos</button>
+      <button type="button" class="boton chico primario" data-ficha-accion="deseo-tengo">Ya lo tengo</button>
+    </div>
+  </div>`;
+}
+
+function subrayadosHTML(e) {
+  const todos = subrayadosDe(e);
+  if (!todos.length) return "";
+  const porColor = new Map();
+  for (const s of todos) { const k = s.c === "olive" ? "cyan" : s.c; porColor.set(k, (porColor.get(k) || 0) + 1); }
+  const conNota = todos.filter((s) => s.n).length;
+  const lista = todos.filter((s) => filtroSubr === "todo" || (filtroSubr === "notas" ? s.n : (s.c === "olive" ? "cyan" : s.c) === filtroSubr));
+  const visibles = verTodosSubr ? lista : lista.slice(0, SUBR_VISIBLES);
+  const orden = Object.keys(COLORES_SUBRAYADO).filter((k) => porColor.has(k));
+  const chip = (f, t, n, hex = "") => `<button type="button" class="chip" data-ficha-accion="subr-filtro" data-filtro="${f}" aria-pressed="${filtroSubr === f}">
+    ${hex ? `<span class="punto-color" style="background:${hex}"></span>` : ""}${escapar(t)} · ${n}</button>`;
+  return `<section class="ficha-seccion">
+    <h3>Subrayados del lector · ${todos.length}</h3>
+    <div class="chips">
+      ${chip("todo", "Todos", todos.length)}
+      ${orden.map((k) => { const c = COLORES_SUBRAYADO[k]; return chip(k, c.significa || c.nombre, porColor.get(k), c.hex); }).join("")}
+      ${conNota ? chip("notas", "Con nota", conNota) : ""}
+    </div>
+    <div class="subrayados">${visibles.map((s) => {
+      const c = colorSubrayado(s.c);
+      const meta = [s.p ? `p. ${s.p}` : "", s.cap || "", s.f ? fechaCorta(s.f.slice(0, 10)) : ""].filter(Boolean).join(" · ");
+      return `<blockquote class="subrayado ${s.e === "underscore" ? "corto" : ""}" style="--c:${c.hex}">
+        ${s.t ? `<p>${escapar(s.t)}</p>` : ""}
+        ${s.n ? `<p class="nota-subrayado">${escapar(s.n)}</p>` : ""}
+        ${meta ? `<small>${escapar(meta)}</small>` : ""}
+      </blockquote>`;
+    }).join("")}</div>
+    ${lista.length > visibles.length ? `<button type="button" class="boton" data-ficha-accion="subr-todos">Ver los ${lista.length}</button>` : ""}
+  </section>`;
+}
+
+function rutasHTML(e) {
+  if (e.tipo !== "obra" && e.universidad && !(estado.datos.rutas || []).length) return "";
+  const en = rutasCon(e);
+  const otras = (estado.datos.rutas || []).filter((r) => !en.some((x) => x.ruta.id === r.id));
+  return `<section class="ficha-seccion">
+    <h3>Rutas de lectura</h3>
+    ${en.length ? `<div class="botones-fila">${en.map(({ ruta, i }) =>
+      `<button type="button" class="boton" data-ficha-accion="ir-ruta" data-ruta="${escapar(ruta.id)}">${escapar(ruta.nombre)} · paso ${i + 1} de ${ruta.pasos.length}</button>`).join("")}</div>` : ""}
+    <select id="ficha-a-ruta" class="selector selector-ruta" aria-label="Agregar a una ruta">
+      <option value="">+ Agregar a una ruta…</option>
+      ${otras.map((r) => `<option value="${escapar(r.id)}">${escapar(r.nombre)}</option>`).join("")}
+      <option value="__nueva">Ruta nueva…</option>
+    </select>
+  </section>`;
+}
+
+function crearFichaDesdeDigital(g) {
+  const o = { id: nuevoId(), titulo: g.titulo, autores: g.autores || [], anio: g.anio || null,
+    categoria: g.categoria, estado: g.rec?.estado || null, creada: ahora(), actualizado: ahora() };
+  estado.datos.obras.push(o);
+  const r = recDigital(g.huella);
+  Object.assign(r, { obra: o.id, separado: false });
+  delete r.estado;
+  return o;
+}
+
+function borrarObra(id) {
+  estado.datos.obras = estado.datos.obras.filter((x) => x.id !== id);
+  estado.datos.ediciones = estado.datos.ediciones.filter((x) => x.obra !== id);
+  for (const r of estado.datos.digitales) if (r.obra === id) r.obra = null;
+  for (const ru of estado.datos.rutas || []) {
+    const antes = ru.pasos.length;
+    ru.pasos = ru.pasos.filter((p) => !(p.tipo === "obra" && p.ref === id));
+    if (ru.pasos.length !== antes) ru.actualizada = ahora();
+  }
+}
+
+// "Ya lo tengo": en papel, el deseo se vuelve un ejemplar con los datos de la edición que querías.
+// En digital, se une cuando el archivo llega a Lecturas (o lo unes tú ahora mismo).
+export function yaLoTengo(obraId) {
+  const o = obraDe(obraId);
+  if (!o?.deseo) return;
+  const d = o.deseo;
+  if (d.formato === "digital") {
+    if (confirm("Lo digital se une solo cuando el archivo llega a tu carpeta Lecturas y la Estación sube el inventario. ¿Ya está ahí? Te muestro los archivos para unirlo.")) {
+      abrirUnir({ obraId });
+    }
+    return;
+  }
+  const antes = buscarEntrada(`o:${o.id}`)?.estado; // si ya lo lees en el lector, sigue "leyendo"
+  estado.datos.ediciones.push({ id: nuevoId(), obra: o.id, formato: "papel", isbn: d.isbn || null, editorial: d.editorial || "",
+    traductor: d.traductor || "", anio: d.anio || null, paginas: d.paginas || null, coleccion: d.coleccion || "",
+    portada: d.portada || null, agregado: ahora() });
+  delete o.deseo;
+  o.adquirido = hoyISO();
+  if (!antes && (!o.estado || o.estado === "ninguno")) o.estado = "por-leer";
+  o.actualizado = ahora();
+  guardar(); pintar();
+  toast("¡A tu biblioteca!");
+  abrirFicha(`o:${o.id}`);
+}
+
+// Deseos que ya se cumplieron (llegó el archivo, o agregaste el ejemplar a mano): salen de la lista.
+export function cumplirDeseos() {
+  const llegados = construir().filter((e) => e.obra?.deseo && !e.deseo);
+  for (const e of llegados) {
+    delete e.obra.deseo;
+    e.obra.adquirido = e.obra.adquirido || hoyISO();
+    e.obra.actualizado = ahora();
+  }
+  return llegados;
+}
+
+// ---------- decisión de edición ----------
+let decisionDe = null;
+function filaDescartada(x = {}) {
+  return `<div class="fila-descartada">
+    <input type="text" data-c="editorial" placeholder="Editorial" value="${escapar(x.editorial || "")}" maxlength="120">
+    <input type="text" data-c="traductor" placeholder="Traductor" value="${escapar(x.traductor || "")}" maxlength="160">
+    <input type="text" data-c="motivo" placeholder="Por qué no" value="${escapar(x.motivo || "")}" maxlength="300">
+    <button type="button" class="boton boton-icono fantasma" data-quitar-descartada aria-label="Quitar">✕</button>
+  </div>`;
+}
+function abrirDecision(e) {
+  const o = e.obra;
+  decisionDe = o.id;
+  const d = o.decision || {};
+  const base = d.elegida || e.ediciones[0] || o.deseo || {};
+  const f = $("#form-decision");
+  f.reset();
+  f.editorial.value = base.editorial || "";
+  f.traductor.value = base.traductor || "";
+  f.anio.value = base.anio || "";
+  f.motivo.value = d.motivo || "";
+  $("#decision-libro").textContent = `${o.titulo}${o.autores?.length ? " · " + autoresTexto(o.autores) : ""}`;
+  $("#lista-descartadas").innerHTML = (d.descartadas?.length ? d.descartadas : [{}]).map(filaDescartada).join("");
+  $("#boton-quitar-decision").classList.toggle("oculto", !o.decision);
+  $("#dialogo-decision").showModal();
+}
+function iniciarDecision() {
+  const f = $("#form-decision");
+  $("#boton-otra-descartada").addEventListener("click", () => {
+    $("#lista-descartadas").insertAdjacentHTML("beforeend", filaDescartada());
+    $("#lista-descartadas .fila-descartada:last-child input").focus();
+  });
+  $("#lista-descartadas").addEventListener("click", (e) => {
+    if (e.target.closest("[data-quitar-descartada]")) e.target.closest(".fila-descartada").remove();
+  });
+  $("#boton-quitar-decision").addEventListener("click", () => {
+    const o = obraDe(decisionDe);
+    if (!o || !confirm("¿Quitar la decisión de edición de este libro?")) return;
+    delete o.decision;
+    $("#dialogo-decision").close();
+    refrescar();
+  });
+  f.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const o = obraDe(decisionDe);
+    if (!o) return;
+    const descartadas = [...$("#lista-descartadas").children].map((fila) => {
+      const v = (c) => fila.querySelector(`[data-c="${c}"]`).value.trim();
+      return { editorial: v("editorial"), traductor: v("traductor"), motivo: v("motivo") };
+    }).filter((x) => x.editorial || x.traductor);
+    const elegida = { editorial: f.editorial.value.trim(), traductor: f.traductor.value.trim(), anio: numero(f.anio.value) || null };
+    if (!elegida.editorial && !elegida.traductor) { $("#error-decision").textContent = "Escribe al menos la editorial o el traductor que elegiste."; return; }
+    o.decision = { elegida, motivo: f.motivo.value.trim(), descartadas, fecha: hoyISO() };
+    o.actualizado = ahora();
+    $("#error-decision").textContent = "";
+    $("#dialogo-decision").close();
+    refrescar();
+    toast("Decisión anotada");
+  });
+}
+
 function cambiarEstado(nuevo) {
   const e = buscarEntrada(abierta);
   if (!e) return;
@@ -166,6 +376,33 @@ export function iniciarFicha() {
     if (!e) return;
     switch (b.dataset.fichaAccion) {
       case "ejemplar": abrirAgregar({ modo: "ejemplar", obraId: e.obra.id }); break;
+      case "decision": abrirDecision(e); break;
+      case "quiero": {
+        let o = e.obra;
+        if (!o) o = crearFichaDesdeDigital(e.digitales[0]);
+        guardar(); pintar();
+        abrirAgregar({ modo: "deseo-obra", obraId: o.id, formato: b.dataset.formato });
+        break;
+      }
+      case "deseo-editar": abrirAgregar({ modo: e.soloDeseo ? "deseo-editar" : "deseo-obra", obraId: e.obra.id }); break;
+      case "deseo-tengo": yaLoTengo(e.obra.id); break;
+      case "deseo-quitar": {
+        if (e.soloDeseo) {
+          if (!confirm(`¿Quitar “${e.titulo}” de tus deseos? Se borra su ficha (no lo tienes en papel ni en digital).`)) return;
+          borrarObra(e.obra.id);
+          dlg.close();
+          guardar(); pintar();
+          toast("Quitado de tus deseos");
+          return;
+        }
+        delete e.obra.deseo;
+        refrescar();
+        toast("Quitado de tus deseos");
+        break;
+      }
+      case "subr-filtro": filtroSubr = b.dataset.filtro; verTodosSubr = false; pintarFicha(e); break;
+      case "subr-todos": verTodosSubr = true; pintarFicha(e); break;
+      case "ir-ruta": dlg.close(); irA("rutas", b.dataset.ruta); break;
       case "editar": abrirEditar(e.obra); break;
       case "reintentar": {
         b.disabled = true;
@@ -175,10 +412,7 @@ export function iniciarFicha() {
       }
       case "borrar": {
         if (!confirm(`¿Borrar “${e.titulo}” de tu biblioteca? Los archivos de tu PC no se tocan.`)) return;
-        const id = e.obra.id;
-        estado.datos.obras = estado.datos.obras.filter((x) => x.id !== id);
-        estado.datos.ediciones = estado.datos.ediciones.filter((x) => x.obra !== id);
-        for (const r of estado.datos.digitales) if (r.obra === id) r.obra = null;
+        borrarObra(e.obra.id);
         dlg.close();
         guardar(); pintar();
         toast("Libro borrado");
@@ -187,12 +421,7 @@ export function iniciarFicha() {
       case "unir-obra": abrirUnir({ huella: e.digitales[0].huella }); break;
       case "unir-archivo": abrirUnir({ obraId: e.obra.id }); break;
       case "crear-ficha": {
-        const g = e.digitales[0];
-        const o = { id: nuevoId(), titulo: g.titulo, autores: g.autores || [], anio: g.anio || null,
-          categoria: g.categoria, estado: g.rec?.estado || null, creada: ahora(), actualizado: ahora() };
-        estado.datos.obras.push(o);
-        Object.assign(recDigital(g.huella), { obra: o.id, separado: false });
-        delete recDigital(g.huella).estado;
+        const o = crearFichaDesdeDigital(e.digitales[0]);
         refrescar(`o:${o.id}`);
         toast("Ficha creada");
         break;
@@ -217,6 +446,22 @@ export function iniciarFicha() {
         o.fin = hoyISO();
       }
       refrescar();
+    } else if (ev.target.id === "ficha-a-ruta") {
+      const v = ev.target.value;
+      const e = buscarEntrada(abierta);
+      if (!v || !e) return;
+      let r = estado.datos.rutas.find((x) => x.id === v);
+      if (v === "__nueva") {
+        const n = prompt("Nombre de la ruta nueva");
+        if (!n || !n.trim()) { ev.target.value = ""; return; }
+        r = { id: nuevoId(), nombre: n.trim(), descripcion: "", pasos: [], creada: ahora() };
+        estado.datos.rutas.push(r);
+      }
+      if (!r) return;
+      r.pasos.push(e.obra ? { id: nuevoId(), tipo: "obra", ref: e.obra.id } : { id: nuevoId(), tipo: "archivo", ref: e.digitales[0].huella });
+      r.actualizada = ahora();
+      toast(`Agregado a “${r.nombre}” (paso ${r.pasos.length})`);
+      refrescar();
     } else if (ev.target.id === "ficha-notas") {
       const e = buscarEntrada(abierta);
       if (e?.obra) { e.obra.notas = ev.target.value; guardar(); }
@@ -225,6 +470,7 @@ export function iniciarFicha() {
   iniciarAgregar();
   iniciarEditar();
   iniciarUnir();
+  iniciarDecision();
 }
 
 // ---------- agregar / editar ejemplar en papel ----------
@@ -241,12 +487,42 @@ export function abrirAgregar(modo = { modo: "nuevo" }) {
   f.dataset.portada = "";
   const cats = categorias();
   f.categoria.innerHTML = cats.map((c) => `<option>${escapar(c)}</option>`).join("") + `<option value="__otra">Otra…</option>`;
-  const soloEjemplar = modo.modo !== "nuevo";
-  $("#agregar-obra-campos").classList.toggle("oculto", soloEjemplar);
+  const esDeseo = modo.modo.startsWith("deseo");
+  const conObra = ["nuevo", "deseo", "deseo-editar"].includes(modo.modo);
+  $("#agregar-obra-campos").classList.toggle("oculto", !conObra);
+  $("#agregar-deseo-campos").classList.toggle("oculto", !esDeseo);
+  $("#campo-estado").classList.toggle("oculto", esDeseo);
   f.titulo.required = false; // sin título vale si hay ISBN (se guarda “sin datos”)
   $("#boton-escanear").classList.toggle("oculto", !puedeEscanear());
   let titulo = "Agregar libro en papel";
   if (modo.modo === "ejemplar") titulo = `Otro ejemplar de “${obraDe(modo.obraId)?.titulo || ""}”`;
+  if (esDeseo) {
+    const o = obraDe(modo.obraId);
+    const d = o?.deseo || {};
+    titulo = modo.modo === "deseo" ? "Agregar a deseos" : modo.modo === "deseo-editar" ? "Editar deseo"
+      : `Quiero “${o?.titulo || ""}”`;
+    if (o && modo.modo === "deseo-editar") {
+      f.titulo.value = o.sinDatos ? "" : o.titulo || "";
+      f.autores.value = (o.autores || []).join("; ");
+      f.anioOriginal.value = o.anio || "";
+      if (o.categoria && !cats.includes(o.categoria)) f.categoria.insertAdjacentHTML("afterbegin", `<option>${escapar(o.categoria)}</option>`);
+      if (o.categoria) f.categoria.value = o.categoria;
+    }
+    const elegida = o?.decision?.elegida || {};
+    const g = buscarEntrada(`o:${modo.obraId}`)?.digitales?.[0];
+    f.isbn.value = d.isbn || (modo.modo === "deseo-obra" && g?.isbn) || "";
+    f.editorial.value = d.editorial || elegida.editorial || "";
+    f.traductor.value = d.traductor || elegida.traductor || "";
+    f.anio.value = d.anio || "";
+    f.paginas.value = d.paginas || "";
+    f.coleccion.value = d.coleccion || "";
+    f.formatoDeseo.value = d.formato || modo.formato || "papel";
+    f.prioridad.value = String(d.prioridad || 2);
+    f.precio.value = d.precio || "";
+    f.notaDeseo.value = d.nota || "";
+    f.dataset.portada = d.portada || "";
+    if (d.portada || d.isbn) mostrarPortada(d.portada || portadaISBN(d.isbn));
+  }
   if (modo.modo === "editar") {
     const x = estado.datos.ediciones.find((y) => y.id === modo.edicionId);
     titulo = "Editar ejemplar";
@@ -258,9 +534,9 @@ export function abrirAgregar(modo = { modo: "nuevo" }) {
   }
   $("#titulo-agregar").textContent = titulo;
   $("#boton-borrar-edicion").classList.toggle("oculto", modo.modo !== "editar");
-  $("#boton-guardar-otro").classList.toggle("oculto", modo.modo !== "nuevo");
+  $("#boton-guardar-otro").classList.toggle("oculto", !["nuevo", "deseo"].includes(modo.modo));
   $("#dialogo-agregar").showModal();
-  if (modo.modo === "nuevo") f.isbn.focus();
+  if (modo.modo === "nuevo" || modo.modo === "deseo") f.isbn.focus();
 }
 
 function mostrarPortada(url) {
@@ -313,8 +589,9 @@ async function completarISBN() {
         ${enlacesTiendas(isbn).map(([n, u]) => `<a href="${escapar(u)}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}.`;
       return;
     }
-    const pon = (campo, valor) => { if (valor && f[campo] && (!f[campo].value || modoAgregar.modo === "nuevo")) f[campo].value = valor; };
-    if (modoAgregar.modo === "nuevo") {
+    const nueva = modoAgregar.modo === "nuevo" || modoAgregar.modo === "deseo";
+    const pon = (campo, valor) => { if (valor && f[campo] && (!f[campo].value || nueva)) f[campo].value = valor; };
+    if (nueva || (modoAgregar.modo === "deseo-editar" && !f.titulo.value)) {
       pon("titulo", r.titulo);
       pon("autores", (r.autores || []).join("; "));
     }
@@ -398,6 +675,34 @@ function iniciarAgregar() {
     }
     let obraId = modoAgregar.obraId;
     const otro = e.submitter?.id === "boton-guardar-otro";
+    if (modoAgregar.modo.startsWith("deseo")) {
+      const deseo = { ...datosEd, formato: f.formatoDeseo.value, prioridad: Number(f.prioridad.value) || 2,
+        precio: f.precio.value.trim(), nota: f.notaDeseo.value.trim() };
+      for (const k of Object.keys(deseo)) if (deseo[k] === "" || deseo[k] === null) delete deseo[k];
+      let o = obraDe(obraId);
+      if (modoAgregar.modo === "deseo") {
+        if (!f.titulo.value.trim() && !isbn) { $("#agregar-error").textContent = "Falta el título (o el ISBN)."; return; }
+        o = { id: nuevoId(), creada: ahora() };
+        estado.datos.obras.push(o);
+      }
+      if (!o) return;
+      if (modoAgregar.modo !== "deseo-obra") {
+        const sinDatos = !f.titulo.value.trim();
+        Object.assign(o, { titulo: f.titulo.value.trim() || (o.sinDatos || !o.titulo ? `ISBN ${isbn}` : o.titulo),
+          autores: listaAutores(f.autores.value), anio: numero(f.anioOriginal.value) || null, categoria: f.categoria.value });
+        if (sinDatos && isbn) o.sinDatos = true; else delete o.sinDatos;
+      }
+      o.deseo = { ...deseo, agregado: o.deseo?.agregado || ahora() };
+      o.actualizado = ahora();
+      $("#dialogo-agregar").close();
+      guardar(); pintar();
+      toast(modoAgregar.modo === "deseo" ? "Agregado a tus deseos" : "Deseo guardado");
+      if (otro) {
+        abrirAgregar({ modo: "deseo" });
+        if (puedeEscanear()) $("#boton-escanear").click();
+      } else if (modoAgregar.modo !== "deseo" && $("#dialogo-ficha").open) refrescar(`o:${o.id}`);
+      return;
+    }
     if (modoAgregar.modo === "nuevo") {
       if (!f.titulo.value.trim() && !isbn) { $("#agregar-error").textContent = "Falta el título (o el ISBN)."; return; }
       const sinDatos = !f.titulo.value.trim();
@@ -496,7 +801,7 @@ function iniciarUnir() {
 // ---------- libros guardados solo con el ISBN ----------
 // Vuelve a preguntar a todas las fuentes y, si aparece, llena la obra y su ejemplar.
 export async function completarSinDatos(o) {
-  const x = estado.datos.ediciones.find((y) => y.obra === o.id && y.isbn);
+  const x = estado.datos.ediciones.find((y) => y.obra === o.id && y.isbn) || (o.deseo?.isbn ? o.deseo : null);
   if (!x) return false;
   let r;
   try { r = await buscarISBN(x.isbn); } catch { return false; }

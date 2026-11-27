@@ -4,7 +4,7 @@ Tus libros en papel y tus lecturas digitales en un solo lugar. Funciona en el PC
 cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*. Lo digital (lo que hay en tu carpeta
 **Lecturas**, si está en el lector y cuánto llevas) lo sube la **Estación del lector**.
 
-**Versión 0.1.0 · Fase 1 (catálogo y lectura)**
+**Versión 0.2.1 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
 
 - **Leyendo ahora:** lo que tienes a medias en papel (página en la que vas) y en el lector (avance de KOReader), juntos.
   Debajo, *Por leer* y *Terminados* del año.
@@ -18,6 +18,20 @@ cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*.
   Si se equivoca, *No es este libro*. También puedes unir a mano o crear una ficha desde un archivo.
 - **Universidad:** las lecturas de cada semestre por materia (y por clase, si las tienes en carpetas), con su avance.
 - Tema claro u oscuro y 6 colores.
+
+**Fase 2**
+
+- **Rutas de lectura:** listas en orden que mezclan libros en papel, PDFs/EPUBs de Lecturas (también de la universidad),
+  cosas que aún no tienes (quedan en *Deseos*) y pasos de texto (“cap. 3 de…”). Cada paso se marca solo al terminar el
+  libro, o con la casilla. *Inicio* muestra lo que sigue en cada ruta.
+- **Deseos:** lo que quieres conseguir, en papel, en digital o cualquiera, con prioridad, precio, nota y la edición
+  exacta (editorial, traductor, ISBN). Enlace a Buscalibre. *Ya lo tengo* lo pasa a tu biblioteca; lo digital sale solo
+  cuando el archivo llega a Lecturas. Desde la ficha de un PDF: *Lo quiero en papel*.
+- **Decisiones de edición:** en la ficha, la edición que elegiste, por qué, y las que descartaste. En *Deseos →
+  Decisiones de edición* está la bitácora completa, con búsqueda.
+- **Subrayados del lector:** la ficha muestra los subrayados y notas de KOReader, filtrables por color con tu código
+  (ideas centrales, definiciones, clave para el parcial…). Los sube la Estación del lector (versión 0.5.0 o más nueva)
+  cada vez que conectas el PocketBook.
 
 ## Publicarla (una sola vez)
 

@@ -61,3 +61,12 @@ export function tarjetaLeyendo(e) {
 export function vacio(titulo, texto, boton = "") {
   return `<div class="vacio-grande"><b>${escapar(titulo)}</b><p>${texto}</p>${boton}</div>`;
 }
+
+// Decisión de edición: la que elegiste (y por qué) y las que descartaste.
+export function decisionHTML(d) {
+  const ed = (x) => [x?.editorial, x?.traductor ? `trad. ${x.traductor}` : "", x?.anio].filter(Boolean).join(" · ");
+  return `<div class="decision">
+    <p class="elegida"><span class="marca-decision si">Elegí</span> <b>${escapar(ed(d.elegida) || "—")}</b>${d.motivo ? ` <span class="motivo">${escapar(d.motivo)}</span>` : ""}</p>
+    ${(d.descartadas || []).filter((x) => ed(x)).map((x) => `<p class="descartada"><span class="marca-decision no">Descarté</span> ${escapar(ed(x))}${x.motivo ? ` <span class="motivo">${escapar(x.motivo)}</span>` : ""}</p>`).join("")}
+  </div>`;
+}

@@ -136,6 +136,7 @@ export function construir() {
   const porTitulo = new Map();
   for (const [id, x] of porObra) {
     for (const e of x.ediciones) if (e.isbn) porISBN.set(e.isbn, id);
+    if (x.obra.deseo?.isbn) porISBN.set(x.obra.deseo.isbn, id);
     porTitulo.set(plano(x.obra.titulo) + "|" + plano(apellido(x.obra.autores?.[0])), id);
   }
   const sueltos = [];
@@ -165,14 +166,19 @@ export function construir() {
       fuente = "lector";
       ultima = [ultima, conLectura[0].lectura?.ultima_vez].filter(Boolean).sort().pop();
     }
-    const isbn = papel.find((e) => e.isbn)?.isbn || x.digitales.find((g) => g.isbn)?.isbn || null;
+    const isbn = papel.find((e) => e.isbn)?.isbn || x.digitales.find((g) => g.isbn)?.isbn || o.deseo?.isbn || null;
+    const deseo = deseoActivo(o, papel, x.digitales);
+    const soloDeseo = !!deseo && !papel.length && !x.digitales.length;
+    let tapa = papel.some((e) => e.portada === "ninguna") ? null : papel.find((e) => e.portada)?.portada || null;
+    if (!tapa && soloDeseo && o.deseo.portada !== "ninguna") tapa = o.deseo.portada || null;
+    if (!tapa && !(soloDeseo && o.deseo.portada === "ninguna") && !papel.some((e) => e.portada === "ninguna")) tapa = portadaISBN(isbn);
     entradas.push({
       id: `o:${id}`, tipo: "obra", obra: o, ediciones: papel, digitales: x.digitales,
       titulo: o.titulo, autores: o.autores || [], anio: o.anio || null,
       categoria: o.categoria || x.digitales[0]?.categoria || "Sin categoría",
       estado: est, avance, fuente, ultimaVez: ultima,
       enPapel: papel.length > 0, enLector: x.digitales.some((g) => g.enLector),
-      portada: papel.some((e) => e.portada === "ninguna") ? null : papel.find((e) => e.portada)?.portada || portadaISBN(isbn),
+      portada: tapa, deseo, soloDeseo,
       universidad: false, fin: o.fin || null, creada: o.creada || null,
     });
   }
@@ -183,11 +189,55 @@ export function construir() {
       categoria: it.categoria, estado: it.estado,
       avance: it.estado === "leyendo" ? it.lectura?.avance ?? null : null, fuente: "lector",
       ultimaVez: it.lectura?.ultima_vez || null,
-      enPapel: false, enLector: it.enLector, portada: portadaISBN(it.isbn),
+      enPapel: false, enLector: it.enLector, portada: portadaISBN(it.isbn), deseo: null, soloDeseo: false,
       universidad: it.universidad, semestre: it.semestre, materia: it.materia, fin: null, creada: null,
     });
   }
   return entradas;
+}
+
+// Un deseo deja de estar activo cuando ya tienes el libro en el formato que querías.
+export function deseoCumplido(o, papel, digitales) {
+  const f = o.deseo?.formato || "papel";
+  if (f === "papel") return papel.length > 0;
+  if (f === "digital") return digitales.length > 0;
+  return papel.length > 0 || digitales.length > 0;
+}
+function deseoActivo(o, papel, digitales) {
+  return o.deseo && !deseoCumplido(o, papel, digitales) ? o.deseo : null;
+}
+
+// Subrayados que subió la Estación para los archivos de una entrada (en el orden del libro).
+export function subrayadosDe(e) {
+  const todos = estado.inventario?.subrayados || {};
+  return e.digitales.flatMap((g) => (todos[g.huella] || []).map((s) => ({ ...s, archivo: g.archivo })));
+}
+
+// ---------- rutas de lectura ----------
+// Un paso apunta a una obra, a un archivo (por su huella) o es solo un texto ("Cap. 3 de …").
+export function entradaDePaso(p, entradas) {
+  if (p.tipo === "obra") return entradas.find((e) => e.obra?.id === p.ref) || null;
+  if (p.tipo === "archivo") return entradas.find((e) => e.digitales.some((g) => g.huella === p.ref)) || null;
+  return null;
+}
+export function pasoHecho(p, e) {
+  if (p.hecho) return true;
+  return e?.estado === "terminado";
+}
+export function resumenRuta(r, entradas = construir()) {
+  const pasos = (r.pasos || []).map((p, i) => {
+    const e = entradaDePaso(p, entradas);
+    return { paso: p, i, entrada: e, hecho: pasoHecho(p, e), perdido: p.tipo !== "texto" && !e };
+  });
+  const hechos = pasos.filter((x) => x.hecho).length;
+  const siguiente = pasos.find((x) => !x.hecho && !x.perdido) || null;
+  return { pasos, hechos, total: pasos.length, siguiente, avance: pasos.length ? hechos / pasos.length : 0 };
+}
+export function rutasCon(e) {
+  return (estado.datos.rutas || []).map((r) => {
+    const i = (r.pasos || []).findIndex((p) => (p.tipo === "obra" && p.ref === e.obra?.id) || (p.tipo === "archivo" && e.digitales.some((g) => g.huella === p.ref)));
+    return i >= 0 ? { ruta: r, i } : null;
+  }).filter(Boolean);
 }
 
 export function buscarEntrada(id) {
@@ -196,6 +246,6 @@ export function buscarEntrada(id) {
 
 export function categorias(entradas = construir()) {
   const s = new Set(CATEGORIAS_BASE);
-  for (const e of entradas) if (!e.universidad && e.categoria) s.add(e.categoria);
+  for (const e of entradas) if (!e.universidad && !e.soloDeseo && e.categoria && e.categoria !== "Sin categoría") s.add(e.categoria);
   return [...s].sort((a, b) => a.localeCompare(b, "es"));
 }
