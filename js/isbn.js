@@ -55,38 +55,76 @@ export async function buscarISBN(texto) {
 }
 
 // ---------- escáner con la cámara ----------
-export const puedeEscanear = () => "BarcodeDetector" in window && !!navigator.mediaDevices?.getUserMedia;
+// Usa el lector de códigos del navegador si existe (Chrome en Android); si no (PC, iPhone, Firefox),
+// la librería ZXing incluida en la app (js/vendor). Necesita HTTPS, como en GitHub Pages.
+export const puedeEscanear = () => !!navigator.mediaDevices?.getUserMedia;
+
+async function nativoSirve() {
+  if (!("BarcodeDetector" in window)) return false;
+  try { return (await BarcodeDetector.getSupportedFormats()).includes("ean_13"); } catch { return false; }
+}
+
+let zxingCargada = null;
+function cargarZXing() {
+  zxingCargada ||= new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = new URL("./vendor/zxing.min.js", import.meta.url).href;
+    s.onload = () => ok(window.ZXing);
+    s.onerror = () => { zxingCargada = null; mal(new Error("No pude cargar el lector de códigos.")); };
+    document.head.append(s);
+  });
+  return zxingCargada;
+}
+
+const mensajeCamara = (e) =>
+  e?.name === "NotAllowedError" ? "Necesito permiso para usar la cámara (revisa el candado de la barra de direcciones)."
+  : e?.name === "NotFoundError" ? "No encontré ninguna cámara en este dispositivo."
+  : e?.name === "NotReadableError" ? "Otra app está usando la cámara."
+  : "No pude abrir la cámara.";
 
 export async function escanear(video, { alEncontrar, alError }) {
-  let stream;
   let activo = true;
+  let parar = () => { activo = false; };
+  const restricciones = { video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } };
+
+  if (await nativoSirve()) {
+    let stream;
+    try {
+      const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a"] });
+      stream = await navigator.mediaDevices.getUserMedia(restricciones);
+      video.srcObject = stream;
+      await video.play();
+      parar = () => { activo = false; stream?.getTracks().forEach((t) => t.stop()); video.srcObject = null; };
+      const ciclo = async () => {
+        if (!activo) return;
+        try {
+          const isbn = (await detector.detect(video)).map((c) => normalizarISBN(c.rawValue)).find(Boolean);
+          if (isbn) { parar(); alEncontrar(isbn); return; }
+        } catch {}
+        setTimeout(ciclo, 200);
+      };
+      ciclo();
+    } catch (e) {
+      parar();
+      alError(mensajeCamara(e));
+    }
+    return () => parar();
+  }
+
   try {
-    const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "upc_a"] });
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-    video.srcObject = stream;
-    await video.play();
-    const ciclo = async () => {
-      if (!activo) return;
-      try {
-        const codigos = await detector.detect(video);
-        const isbn = codigos.map((c) => normalizarISBN(c.rawValue)).find(Boolean);
-        if (isbn) {
-          parar();
-          alEncontrar(isbn);
-          return;
-        }
-      } catch {}
-      setTimeout(ciclo, 250);
-    };
-    ciclo();
+    const ZXing = await cargarZXing();
+    const pistas = new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS,
+      [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A]]]);
+    const lector = new ZXing.BrowserMultiFormatReader(pistas, 250);
+    parar = () => { activo = false; try { lector.reset(); } catch {} video.srcObject = null; };
+    await lector.decodeFromConstraints(restricciones, video, (resultado) => {
+      if (!activo || !resultado) return;
+      const isbn = normalizarISBN(resultado.getText());
+      if (isbn) { parar(); alEncontrar(isbn); }
+    });
   } catch (e) {
     parar();
-    alError(e.name === "NotAllowedError" ? "Necesito permiso para usar la cámara." : "No pude abrir la cámara.");
+    alError(e?.message?.startsWith("No pude cargar") ? e.message : mensajeCamara(e));
   }
-  function parar() {
-    activo = false;
-    stream?.getTracks().forEach((t) => t.stop());
-    video.srcObject = null;
-  }
-  return parar;
+  return () => parar();
 }
