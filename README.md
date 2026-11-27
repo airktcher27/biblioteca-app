@@ -4,7 +4,7 @@ Tus libros en papel y tus lecturas digitales en un solo lugar. Funciona en el PC
 cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*. Lo digital (lo que hay en tu carpeta
 **Lecturas**, si está en el lector y cuánto llevas) lo sube la **Estación del lector**.
 
-**Versión 0.2.1 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
+**Versión 0.2.2 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
 
 - **Leyendo ahora:** lo que tienes a medias en papel (página en la que vas) y en el lector (avance de KOReader), juntos.
   Debajo, *Por leer* y *Terminados* del año.
@@ -17,7 +17,7 @@ cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*.
 - **Papel + digital juntos:** un archivo se une solo con su libro si tienen el mismo ISBN o el mismo título y autor.
   Si se equivoca, *No es este libro*. También puedes unir a mano o crear una ficha desde un archivo.
 - **Universidad:** las lecturas de cada semestre por materia (y por clase, si las tienes en carpetas), con su avance.
-- Tema claro u oscuro y 6 colores.
+- Tema automático, claro, oscuro o negro (OLED), elegido en cada dispositivo, y 6 colores.
 
 **Fase 2**
 

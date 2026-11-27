@@ -1,5 +1,5 @@
 /* ===== Biblioteca · estilos ===== */
-/* Tema: data-tema="claro" | "oscuro" en <html>. Color: data-paleta en <html>. Los mismos tonos que la Estación. */
+/* Tema: data-tema="claro" | "oscuro" en <html> (+ data-negro para el Negro). Color: data-paleta en <html>. Los mismos tonos que la Estación. */
 
 :root {
   --radio: 14px;
@@ -36,6 +36,16 @@ html[data-tema="oscuro"] {
   --bien: #5DCAA5;
   --cuidado: #EF9F27;
   --riesgo: #F09595;
+}
+
+/* Negro: el oscuro con fondo negro puro para pantallas OLED (los píxeles negros se apagan).
+   Usa data-tema="oscuro" + data-negro, así hereda todo lo del oscuro (colores incluidos). */
+html[data-tema="oscuro"][data-negro] {
+  --fondo: #000000;
+  --superficie: #141312;
+  --superficie-2: #0D0C0B;
+  --borde: #2A2927;
+  --sombra: none;
 }
 
 html[data-paleta="morado"] { --acento: #534AB7; --sobre-acento: #fff; }
@@ -463,3 +473,7 @@ dialog > form { display: flex; flex-direction: column; min-height: 0; }
 /* Títulos largos en portadas pequeñas: cortar con guion, no a mitad de palabra */
 .portada.chica .portada-texto span, .portada.mini .portada-texto span { overflow-wrap: break-word; hyphens: auto; }
 .deseo .portada.chica .portada-texto span { font-size: 9px; }
+
+/* Tema: los 4 botones caben en celulares angostos */
+#opciones-tema { display: flex; max-width: 100%; }
+#opciones-tema button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
