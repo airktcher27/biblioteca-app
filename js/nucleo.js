@@ -1,6 +1,6 @@
 // Núcleo compartido: estado, utilidades y catálogos.
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 export const ESQUEMA = 1;
 
 // datos: lo que se sincroniza (obras, ediciones en papel, vínculos con archivos digitales).

@@ -74,14 +74,19 @@ export function autoresTexto(autores) {
 export const portadaISBN = (isbn) => (isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false` : null);
 
 // ---------- archivos digitales (inventario) ----------
+// Días sin abrir un archivo para dejar de contarlo como "leyendo" (si no lo marcaste tú).
+export const DIAS_ACTIVO = 30;
+const reciente = (iso, dias) => !!iso && Date.now() - new Date(iso).getTime() < dias * 864e5;
+
 function estadoDigital(item, rec) {
+  if (rec?.estado === "ninguno") return null; // lo quitaste a mano
   if (rec?.estado) return rec.estado;
   const l = item.lectura || {};
   if (l.estado === "complete") return "terminado";
   if (l.estado === "abandoned") return "abandonado";
   if (typeof l.avance === "number") {
     if (l.avance >= 0.995) return "terminado";
-    if (l.avance > 0) return "leyendo";
+    if (l.avance >= 0.01 && reciente(l.ultima_vez, DIAS_ACTIVO)) return "leyendo";
   }
   return null;
 }
@@ -149,7 +154,7 @@ export function construir() {
     const o = x.obra;
     const papel = x.ediciones.filter((e) => e.formato !== "digital");
     const conLectura = x.digitales.filter((g) => g.estado === "leyendo").sort((a, b) => (b.lectura?.ultima_vez || "").localeCompare(a.lectura?.ultima_vez || ""));
-    let est = o.estado || conLectura[0]?.estado || x.digitales.find((g) => g.estado)?.estado || null;
+    let est = o.estado === "ninguno" ? null : o.estado || conLectura[0]?.estado || x.digitales.find((g) => g.estado)?.estado || null;
     let avance = null, fuente = null, ultima = o.actualizado || null;
     const ed = papel.find((e) => e.pagina && e.paginas);
     if (est === "leyendo" && ed && (!conLectura.length || (o.actualizado || "") > (conLectura[0].lectura?.ultima_vez || ""))) {

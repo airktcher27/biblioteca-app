@@ -124,7 +124,8 @@ function digitalHTML(g, e) {
 function cambiarEstado(nuevo) {
   const e = buscarEntrada(abierta);
   if (!e) return;
-  const valor = e.estado === nuevo ? null : nuevo;
+  // Tocar el estado que ya tiene lo quita. "ninguno" evita que se vuelva a deducir solo del lector.
+  const valor = e.estado === nuevo ? "ninguno" : nuevo;
   if (e.obra) {
     const o = e.obra;
     o.estado = valor;
@@ -133,8 +134,7 @@ function cambiarEstado(nuevo) {
     if (valor !== "terminado") delete o.fin;
     o.actualizado = ahora();
   } else {
-    const r = recDigital(e.digitales[0].huella);
-    if (valor) r.estado = valor; else delete r.estado;
+    recDigital(e.digitales[0].huella).estado = valor;
   }
   refrescar();
 }

@@ -7,8 +7,12 @@ export function pintarInicio() {
   const raiz = $("#vista-inicio");
   const todas = construir();
   const libros = todas.filter((e) => !e.universidad);
-  const leyendo = todas.filter((e) => e.estado === "leyendo")
+  // Las lecturas de clase (que se leen por capítulos) no van aquí: tienen su propia pestaña.
+  const leyendo = libros.filter((e) => e.estado === "leyendo")
     .sort((a, b) => (b.ultimaVez || "").localeCompare(a.ultimaVez || ""));
+  const semana = Date.now() - 7 * 864e5;
+  const clase = todas.filter((e) => e.universidad && e.ultimaVez && new Date(e.ultimaVez).getTime() > semana)
+    .sort((a, b) => b.ultimaVez.localeCompare(a.ultimaVez));
   const porLeer = libros.filter((e) => e.estado === "por-leer");
   const anio = String(new Date().getFullYear());
   const terminados = libros.filter((e) => e.estado === "terminado" &&
@@ -36,6 +40,11 @@ export function pintarInicio() {
     ${leyendo.length
       ? `<div class="rejilla-leyendo">${leyendo.map(tarjetaLeyendo).join("")}</div>`
       : `<p class="vacio">Nada a medias. Marca un libro como <b>Leyendo</b> desde su ficha, o empieza uno en el lector.</p>`}
+
+    ${clase.length ? `<h2 class="titulo-seccion">De la universidad, esta semana <span class="contador">${clase.length}</span>
+        <a href="#universidad" data-vista="universidad" class="ver-todo">Ver todo</a></h2>
+      <div class="lista-clase">${clase.slice(0, 6).map((e) => `<button type="button" class="fila-clase" data-ficha="${escapar(e.id)}">
+        <b>${escapar(e.titulo)}</b><small>${escapar(e.materia || "")} · ${escapar(hace(e.ultimaVez))}</small></button>`).join("")}</div>` : ""}
 
     <h2 class="titulo-seccion">Por leer <span class="contador">${porLeer.length}</span></h2>
     ${porLeer.length ? `<div class="carrusel">${porLeer.map(tarjetaLibro).join("")}</div>`
