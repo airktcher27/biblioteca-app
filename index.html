@@ -74,6 +74,13 @@
           <button type="button" class="boton" id="boton-cerrar-camara">Cerrar cámara</button>
         </div>
         <p class="ayuda-chica" id="agregar-estado"></p>
+        <div class="fila-portada">
+          <span class="etiqueta-portada">Portada</span>
+          <label class="boton chico">Foto o imagen<input type="file" id="portada-archivo" accept="image/*" hidden></label>
+          <button type="button" class="boton chico" id="portada-enlace">Pegar enlace</button>
+          <button type="button" class="boton chico" id="portada-openlibrary">Open Library</button>
+          <button type="button" class="boton chico fantasma" id="portada-ninguna">Sin imagen</button>
+        </div>
         <div class="agregar-con-portada">
           <div id="agregar-portada" class="agregar-portada"></div>
           <div class="agregar-campos">
@@ -103,6 +110,7 @@
       <div class="dialogo-pie">
         <button type="button" class="boton peligro izquierda oculto" id="boton-borrar-edicion">Borrar</button>
         <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton" id="boton-guardar-otro" value="otro">Guardar y agregar otro</button>
         <button type="submit" class="boton primario" value="ok">Guardar</button>
       </div>
     </form>

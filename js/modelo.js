@@ -172,7 +172,7 @@ export function construir() {
       categoria: o.categoria || x.digitales[0]?.categoria || "Sin categoría",
       estado: est, avance, fuente, ultimaVez: ultima,
       enPapel: papel.length > 0, enLector: x.digitales.some((g) => g.enLector),
-      portada: papel.find((e) => e.portada)?.portada || portadaISBN(isbn),
+      portada: papel.some((e) => e.portada === "ninguna") ? null : papel.find((e) => e.portada)?.portada || portadaISBN(isbn),
       universidad: false, fin: o.fin || null, creada: o.creada || null,
     });
   }

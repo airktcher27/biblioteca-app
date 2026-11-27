@@ -1,7 +1,7 @@
 // Ficha de un libro y los diálogos para agregar, editar y unir.
 import { $, estado, escapar, guardar, pintar, toast, nuevoId, numero, hoyISO, hace, porcentaje, ESTADOS_LECTURA, plano2 } from "./nucleo.js";
 import { construir, buscarEntrada, categorias, autoresTexto, normalizarISBN, portadaISBN } from "./modelo.js";
-import { buscarISBN, escanear, puedeEscanear } from "./isbn.js";
+import { buscarISBN, escanear, puedeEscanear, enlacesTiendas } from "./isbn.js";
 import { portada, barra } from "./vistas/piezas.js";
 
 let abierta = null; // id de la entrada en la ficha
@@ -53,6 +53,14 @@ function pintarFicha(e) {
         ${est === "leyendo" && e.avance != null ? `<div class="ficha-avance">${barra(e.avance)}<b>${porcentaje(e.avance)}</b></div>` : ""}
       </div>
     </div>
+
+    ${o?.sinDatos ? `<div class="aviso-sin-datos">
+      <p><b>Faltan los datos de este libro.</b> Ninguna fuente lo encontró por su ISBN.</p>
+      <div class="botones-fila">
+        <button type="button" class="boton primario" data-ficha-accion="reintentar">Buscar otra vez</button>
+        ${enlacesTiendas(ed.find((x) => x.isbn)?.isbn || "").map(([n, u]) => `<a class="boton" href="${escapar(u)}" target="_blank" rel="noopener">${n}</a>`).join("")}
+        <button type="button" class="boton" data-ficha-accion="editar">Escribirlos</button>
+      </div></div>` : ""}
 
     ${e.tipo === "obra" ? `
     <section class="ficha-seccion">
@@ -159,6 +167,12 @@ export function iniciarFicha() {
     switch (b.dataset.fichaAccion) {
       case "ejemplar": abrirAgregar({ modo: "ejemplar", obraId: e.obra.id }); break;
       case "editar": abrirEditar(e.obra); break;
+      case "reintentar": {
+        b.disabled = true;
+        b.textContent = "Buscando…";
+        completarSinDatos(e.obra).then((ok) => { toast(ok ? "¡Encontrado!" : "Siguen sin aparecer sus datos"); refrescar(); });
+        break;
+      }
       case "borrar": {
         if (!confirm(`¿Borrar “${e.titulo}” de tu biblioteca? Los archivos de tu PC no se tocan.`)) return;
         const id = e.obra.id;
@@ -229,7 +243,7 @@ export function abrirAgregar(modo = { modo: "nuevo" }) {
   f.categoria.innerHTML = cats.map((c) => `<option>${escapar(c)}</option>`).join("") + `<option value="__otra">Otra…</option>`;
   const soloEjemplar = modo.modo !== "nuevo";
   $("#agregar-obra-campos").classList.toggle("oculto", soloEjemplar);
-  for (const n of ["titulo"]) f[n].required = !soloEjemplar;
+  f.titulo.required = false; // sin título vale si hay ISBN (se guarda “sin datos”)
   $("#boton-escanear").classList.toggle("oculto", !puedeEscanear());
   let titulo = "Agregar libro en papel";
   if (modo.modo === "ejemplar") titulo = `Otro ejemplar de “${obraDe(modo.obraId)?.titulo || ""}”`;
@@ -244,12 +258,41 @@ export function abrirAgregar(modo = { modo: "nuevo" }) {
   }
   $("#titulo-agregar").textContent = titulo;
   $("#boton-borrar-edicion").classList.toggle("oculto", modo.modo !== "editar");
+  $("#boton-guardar-otro").classList.toggle("oculto", modo.modo !== "nuevo");
   $("#dialogo-agregar").showModal();
   if (modo.modo === "nuevo") f.isbn.focus();
 }
 
 function mostrarPortada(url) {
-  $("#agregar-portada").innerHTML = url ? `<img src="${escapar(url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+  $("#agregar-portada").innerHTML = url && url !== "ninguna"
+    ? `<img src="${escapar(url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : url === "ninguna" ? `<div class="sin-portada">Sin imagen</div>` : "";
+}
+
+function ponerPortada(valor) {
+  const f = $("#form-agregar");
+  f.dataset.portada = valor;
+  mostrarPortada(valor || portadaISBN(normalizarISBN(f.isbn.value)));
+}
+
+// Foto del libro (o cualquier imagen): se achica a 260 px de ancho para no inflar los datos sincronizados.
+function imagenReducida(archivo) {
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(archivo);
+    const img = new Image();
+    img.onload = () => {
+      const ancho = Math.min(260, img.naturalWidth);
+      const alto = Math.round(img.naturalHeight * (ancho / img.naturalWidth));
+      const c = document.createElement("canvas");
+      c.width = ancho;
+      c.height = alto;
+      c.getContext("2d").drawImage(img, 0, 0, ancho, alto);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL("image/jpeg", 0.78));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error("No pude abrir esa imagen.")); };
+    img.src = url;
+  });
 }
 
 async function completarISBN() {
@@ -266,7 +309,8 @@ async function completarISBN() {
   try {
     const r = await buscarISBN(isbn);
     if (!r.encontrado) {
-      if (!ya) $("#agregar-estado").textContent = "No lo encontré en Google Books ni en Open Library. Llena los datos a mano.";
+      if (!ya) $("#agregar-estado").innerHTML = `No lo encontré en ninguna fuente. Puedes <b>guardarlo solo con el ISBN</b> y completarlo después, o buscarlo en
+        ${enlacesTiendas(isbn).map(([n, u]) => `<a href="${escapar(u)}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}.`;
       return;
     }
     const pon = (campo, valor) => { if (valor && f[campo] && (!f[campo].value || modoAgregar.modo === "nuevo")) f[campo].value = valor; };
@@ -279,7 +323,7 @@ async function completarISBN() {
     pon("paginas", r.paginas);
     f.dataset.portada = r.portada || "";
     mostrarPortada(r.portada || portadaISBN(isbn));
-    if (!ya) $("#agregar-estado").textContent = "Datos encontrados. Revisa la editorial y escribe el traductor si lo tiene.";
+    if (!ya) $("#agregar-estado").textContent = `Encontrado en ${r.fuentes.join(", ")}. Revisa la editorial y escribe el traductor si lo tiene.`;
   } catch {
     if (!ya) $("#agregar-estado").textContent = "Sin conexión para buscar el ISBN. Llena los datos a mano.";
   }
@@ -288,6 +332,23 @@ async function completarISBN() {
 function iniciarAgregar() {
   const f = $("#form-agregar");
   $("#boton-buscar-isbn").addEventListener("click", completarISBN);
+  $("#portada-archivo").addEventListener("change", async (e) => {
+    const a = e.target.files[0];
+    e.target.value = "";
+    if (!a) return;
+    try { ponerPortada(await imagenReducida(a)); } catch (err) { $("#agregar-error").textContent = err.message; }
+  });
+  $("#portada-enlace").addEventListener("click", () => {
+    const u = prompt("Pega el enlace de la imagen (clic derecho sobre la portada → Copiar dirección de la imagen)");
+    if (u && /^https:\/\//i.test(u.trim())) ponerPortada(u.trim());
+    else if (u) $("#agregar-error").textContent = "El enlace debe empezar por https://";
+  });
+  $("#portada-openlibrary").addEventListener("click", () => {
+    const isbn = normalizarISBN(f.isbn.value);
+    if (!isbn) { $("#agregar-error").textContent = "Escribe el ISBN primero."; return; }
+    ponerPortada(portadaISBN(isbn));
+  });
+  $("#portada-ninguna").addEventListener("click", () => ponerPortada("ninguna"));
   f.isbn.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); completarISBN(); } });
   $("#boton-escanear").addEventListener("click", async () => {
     const caja = $("#caja-camara");
@@ -336,10 +397,13 @@ function iniciarAgregar() {
       return;
     }
     let obraId = modoAgregar.obraId;
+    const otro = e.submitter?.id === "boton-guardar-otro";
     if (modoAgregar.modo === "nuevo") {
-      if (!f.titulo.value.trim()) { $("#agregar-error").textContent = "Falta el título."; return; }
+      if (!f.titulo.value.trim() && !isbn) { $("#agregar-error").textContent = "Falta el título (o el ISBN)."; return; }
+      const sinDatos = !f.titulo.value.trim();
       const o = {
-        id: nuevoId(), titulo: f.titulo.value.trim(), autores: listaAutores(f.autores.value),
+        id: nuevoId(), titulo: f.titulo.value.trim() || `ISBN ${isbn}`, autores: listaAutores(f.autores.value),
+        ...(sinDatos ? { sinDatos: true } : {}),
         anio: numero(f.anioOriginal.value) || null, categoria: f.categoria.value,
         estado: f.estadoLectura.value || null, creada: ahora(), actualizado: ahora(),
       };
@@ -352,7 +416,10 @@ function iniciarAgregar() {
     $("#dialogo-agregar").close();
     guardar(); pintar();
     toast(modoAgregar.modo === "nuevo" ? "Libro agregado" : "Ejemplar agregado");
-    abrirFicha(`o:${obraId}`);
+    if (otro) {
+      abrirAgregar({ modo: "nuevo" });
+      if (puedeEscanear()) $("#boton-escanear").click();
+    } else abrirFicha(`o:${obraId}`);
   });
 }
 
@@ -378,6 +445,7 @@ function iniciarEditar() {
     if (!o || !f.titulo.value.trim()) return;
     Object.assign(o, { titulo: f.titulo.value.trim(), autores: listaAutores(f.autores.value),
       anio: numero(f.anio.value) || null, categoria: f.categoria.value, actualizado: ahora() });
+    if (!/^ISBN \d/.test(o.titulo)) delete o.sinDatos;
     $("#dialogo-editar").close();
     refrescar();
   });
@@ -423,4 +491,30 @@ function iniciarUnir() {
     refrescar(`o:${obra}`);
     toast("Unido");
   });
+}
+
+// ---------- libros guardados solo con el ISBN ----------
+// Vuelve a preguntar a todas las fuentes y, si aparece, llena la obra y su ejemplar.
+export async function completarSinDatos(o) {
+  const x = estado.datos.ediciones.find((y) => y.obra === o.id && y.isbn);
+  if (!x) return false;
+  let r;
+  try { r = await buscarISBN(x.isbn); } catch { return false; }
+  if (!r.encontrado) return false;
+  Object.assign(o, { titulo: r.titulo, autores: r.autores || [], actualizado: ahora() });
+  delete o.sinDatos;
+  for (const k of ["editorial", "anio", "paginas", "portada"]) if (r[k] && !x[k]) x[k] = r[k];
+  return true;
+}
+
+export async function completarTodos(alAvanzar = () => {}) {
+  const pendientes = estado.datos.obras.filter((o) => o.sinDatos);
+  let hallados = 0;
+  for (const [i, o] of pendientes.entries()) {
+    if (await completarSinDatos(o)) hallados++;
+    alAvanzar(i + 1, pendientes.length);
+  }
+  guardar();
+  pintar();
+  return { hallados, total: pendientes.length };
 }

@@ -1,6 +1,8 @@
 // Catálogo: todos tus libros (papel y digitales, sin las lecturas de la universidad), con búsqueda y filtros.
 import { $, escapar, plano2, preferencia, guardarPreferencia } from "../nucleo.js";
 import { construir, categorias, autoresTexto } from "../modelo.js";
+import { completarTodos } from "../ficha.js";
+import { toast } from "../nucleo.js";
 import { tarjetaLibro, vacio } from "./piezas.js";
 
 let filtro = preferencia("filtro", "todo");
@@ -20,6 +22,13 @@ export function iniciarCatalogo() {
     pintarLista();
   });
   raiz.addEventListener("click", (e) => {
+    if (e.target.closest("#completar-todos")) {
+      const b = e.target.closest("#completar-todos");
+      b.disabled = true;
+      completarTodos((i, n) => { b.textContent = `Buscando ${i} de ${n}…`; })
+        .then(({ hallados, total }) => toast(`Encontré ${hallados} de ${total}`));
+      return;
+    }
     const f = e.target.closest("[data-filtro]");
     if (f) { filtro = f.dataset.filtro; guardarPreferencia("filtro", filtro); pintarCatalogo(); }
   });
@@ -34,6 +43,8 @@ export function iniciarCatalogo() {
 export function pintarCatalogo() {
   const raiz = $("#vista-catalogo");
   const cats = categorias();
+  const sinDatos = construir().filter((e) => e.obra?.sinDatos).length;
+  if (filtro === "sin-datos" && !sinDatos) filtro = "todo";
   const enfocado = document.activeElement?.id === "buscar";
   raiz.innerHTML = `
     <div class="cabeza">
@@ -50,9 +61,12 @@ export function pintarCatalogo() {
     </div>
     <div class="chips">
       ${FILTROS_FIJOS.map(([id, t]) => `<button class="chip" data-filtro="${id}" aria-pressed="${filtro === id}">${t}</button>`).join("")}
+      ${sinDatos ? `<button class="chip chip-aviso" data-filtro="sin-datos" aria-pressed="${filtro === "sin-datos"}">Sin datos · ${sinDatos}</button>` : ""}
       <span class="separador"></span>
       ${cats.map((c) => `<button class="chip" data-filtro="cat:${escapar(c)}" aria-pressed="${filtro === "cat:" + c}">${escapar(c)}</button>`).join("")}
     </div>
+    ${filtro === "sin-datos" ? `<div class="aviso-sin-datos"><p>Libros que guardaste solo con su ISBN. Puedo volver a buscarlos en todas las fuentes, o abre cada uno para escribir sus datos.</p>
+      <button class="boton primario" id="completar-todos">Buscar todos otra vez</button></div>` : ""}
     <p class="contador-resultados" id="contador"></p>
     <div id="lista-libros"></div>`;
   $("#orden").value = orden;
@@ -61,6 +75,7 @@ export function pintarCatalogo() {
 }
 
 function pasaFiltro(e) {
+  if (filtro === "sin-datos") return !!e.obra?.sinDatos;
   if (filtro === "papel") return e.enPapel;
   if (filtro === "digital") return e.digitales.length > 0;
   if (filtro === "lector") return e.enLector;

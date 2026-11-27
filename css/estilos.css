@@ -193,6 +193,12 @@ html[data-tema="claro"] .barra-avance { background: #E6E3DC; }
 .fila-clase b { font-weight: 550; font-size: 14px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fila-clase small { font-size: 12px; color: var(--texto-3); }
 
+.aviso-sin-datos { background: color-mix(in srgb, var(--cuidado) 13%, transparent); border: 1px solid color-mix(in srgb, var(--cuidado) 35%, transparent);
+  border-radius: 12px; padding: 12px 14px; margin: 14px 0; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.aviso-sin-datos p { margin: 0; flex: 1; min-width: 220px; font-size: 14px; }
+.aviso-sin-datos a.boton { text-decoration: none; color: var(--texto); }
+.chip.chip-aviso { color: var(--cuidado); border-color: color-mix(in srgb, var(--cuidado) 45%, transparent); }
+
 /* ----- Catálogo ----- */
 .controles { display: flex; gap: 8px; margin-bottom: 10px; }
 .buscador { width: 100%; border: 1px solid var(--borde); background: var(--superficie); border-radius: var(--radio-chico); padding: 9px 12px; }
@@ -284,6 +290,10 @@ dialog > form { display: flex; flex-direction: column; min-height: 0; }
 .caja-camara .boton { position: absolute; right: 10px; bottom: 10px; }
 .agregar-con-portada { display: flex; gap: 16px; align-items: flex-start; margin-top: 10px; }
 .agregar-portada:empty { display: none; }
+.fila-portada { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 6px; }
+.etiqueta-portada { font-size: 13px; color: var(--texto-2); margin-right: 4px; }
+.boton.chico { padding: 4px 10px; font-size: 13px; }
+.sin-portada { width: 92px; aspect-ratio: 2/3; border: 1px dashed var(--borde); border-radius: 6px; display: grid; place-items: center; font-size: 12px; color: var(--texto-3); text-align: center; }
 .agregar-portada img { width: 92px; border-radius: 6px; box-shadow: var(--sombra); }
 .agregar-campos { flex: 1; min-width: 0; }
 

@@ -38,21 +38,84 @@ async function openLibrary(isbn) {
   };
 }
 
-// Junta lo que encuentre en las dos fuentes. El traductor casi nunca viene: se escribe a mano.
+// Open Library por su buscador (otro índice: a veces encuentra lo que la API de libros no).
+async function openLibraryBuscador(isbn) {
+  const j = await json(`https://openlibrary.org/search.json?isbn=${isbn}&fields=title,subtitle,author_name,first_publish_year,cover_i&limit=1`);
+  const v = j.docs?.[0];
+  if (!v) return null;
+  return {
+    titulo: [v.title, v.subtitle].filter(Boolean).join(": "),
+    autores: v.author_name || [],
+    portada: v.cover_i ? `https://covers.openlibrary.org/b/id/${v.cover_i}-M.jpg` : null,
+  };
+}
+
+// Catálogo de las bibliotecas de Harvard (20 millones de registros, muchos en español; permite CORS).
+const textoMods = (x) => {
+  if (x == null) return "";
+  if (typeof x === "string") return x;
+  if (Array.isArray(x)) return textoMods(x[0]);
+  if (typeof x === "object") return textoMods(x["#text"] ?? Object.values(x)[0]);
+  return String(x);
+};
+const lista = (x) => (Array.isArray(x) ? x : x ? [x] : []);
+async function harvard(isbn) {
+  const j = await json(`https://api.lib.harvard.edu/v2/items.json?identifier=${isbn}&limit=1`);
+  const m = lista(j.items?.mods)[0];
+  if (!m) return null;
+  const ti = lista(m.titleInfo).find((t) => !t["@type"]) || lista(m.titleInfo)[0] || {};
+  const titulo = [textoMods(ti.nonSort), textoMods(ti.title)].join("").trim() + (ti.subTitle ? `: ${textoMods(ti.subTitle)}` : "");
+  const autores = lista(m.name).map((n) => lista(n.namePart).map(textoMods).filter((p) => !/^\d/.test(p)).join(" ")).filter(Boolean);
+  const oi = lista(m.originInfo).find((o) => o.publisher) || lista(m.originInfo)[0] || {};
+  const anio = textoMods(oi.dateIssued).match(/\d{4}/);
+  const pags = textoMods(m.physicalDescription?.extent).match(/(\d+)\s*p/);
+  return {
+    titulo: titulo.replace(/\s*[/:;.,]\s*$/, ""),
+    autores: autores.map((a) => a.replace(/[,.]\s*$/, "")),
+    editorial: textoMods(oi.publisher).replace(/[,;:]\s*$/, ""),
+    anio: anio ? Number(anio[0]) : null,
+    paginas: pags ? Number(pags[1]) : null,
+  };
+}
+
+// CrossRef: libros académicos (Guilford, Routledge, Oxford…).
+async function crossref(isbn) {
+  const j = await json(`https://api.crossref.org/works?filter=isbn:${isbn}&rows=1`);
+  const v = j.message?.items?.[0];
+  if (!v) return null;
+  return {
+    titulo: [v.title?.[0], v.subtitle?.[0]].filter(Boolean).join(": "),
+    autores: (v.author || v.editor || []).map((a) => [a.given, a.family].filter(Boolean).join(" ")),
+    editorial: v.publisher || "",
+    anio: v.issued?.["date-parts"]?.[0]?.[0] || null,
+  };
+}
+
+const FUENTES = [["Google Books", google], ["Open Library", openLibrary], ["Open Library", openLibraryBuscador],
+  ["Harvard", harvard], ["CrossRef", crossref]];
+
+// Pregunta a todas las fuentes a la vez y junta lo que encuentre (la primera que tenga cada dato gana).
+// El traductor casi nunca viene: se escribe a mano.
 export async function buscarISBN(texto) {
   const isbn = normalizarISBN(texto);
   if (!isbn) throw new Error("Ese ISBN no es válido. Revisa los dígitos.");
-  const [g, o] = await Promise.allSettled([google(isbn), openLibrary(isbn)]);
-  const a = g.status === "fulfilled" ? g.value : null;
-  const b = o.status === "fulfilled" ? o.value : null;
-  if (!a && !b) return { isbn, encontrado: false };
-  const r = { isbn, encontrado: true };
+  const res = await Promise.allSettled(FUENTES.map(([, fn]) => fn(isbn)));
+  const hallados = res.map((r, i) => (r.status === "fulfilled" && r.value?.titulo ? [FUENTES[i][0], r.value] : null)).filter(Boolean);
+  if (!hallados.length) return { isbn, encontrado: false };
+  const r = { isbn, encontrado: true, fuentes: [...new Set(hallados.map(([n]) => n))] };
   for (const k of ["titulo", "autores", "editorial", "anio", "paginas", "idioma", "portada"]) {
-    const va = a?.[k], vb = b?.[k];
-    r[k] = (Array.isArray(va) ? va.length : va) ? va : vb ?? va ?? null;
+    const v = hallados.map(([, x]) => x[k]).find((x) => (Array.isArray(x) ? x.length : x));
+    r[k] = v ?? null;
   }
   return r;
 }
+
+// Enlaces para buscarlo a mano cuando ninguna fuente lo tiene.
+export const enlacesTiendas = (isbn) => [
+  ["Buscalibre", `https://www.buscalibre.com.co/libros/search?q=${isbn}`],
+  ["Librería Nacional", `https://www.librerianacional.com/${isbn}`],
+  ["Google", `https://www.google.com/search?q=${isbn}+libro`],
+];
 
 // ---------- escáner con la cámara ----------
 // Usa el lector de códigos del navegador si existe (Chrome en Android); si no (PC, iPhone, Firefox),
