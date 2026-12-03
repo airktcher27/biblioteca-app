@@ -508,3 +508,11 @@ button.tarjeta-destacada { border: 0; width: 100%; text-align: left; cursor: poi
 .tarjeta-destacada > .portada { position: relative; width: 64px; align-self: center; }
 .tarjeta-destacada .destacada-texto { flex: 1; }
 .tarjeta-destacada .destacada-titulo { font-family: var(--serif, var(--font-display)); }
+
+/* ----- Gatitos y Tinta ----- */
+html {
+  --gato-destacada: url("../img/gatos/bruja-sticker.webp");
+  --gato-pie: url("../img/gatos/pecera-sticker.webp");
+}
+:is(html[data-estilo="gatitos"], html[data-estilo="tinta"]) { --enlace: var(--ink); }
+.estilos-opciones { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)) !important; }

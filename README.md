@@ -4,7 +4,15 @@ Tus libros en papel y tus lecturas digitales en un solo lugar. Funciona en el PC
 cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*. Lo digital (lo que hay en tu carpeta
 **Lecturas**, si está en el lector y cuánto llevas) lo sube la **Estación del lector**.
 
-**Versión 0.3.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
+**Versión 0.4.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
+
+**Novedades de la 0.4.0 · estilos Gatitos y Tinta**
+- Dos estilos nuevos en Ajustes → *Estilo*, cada uno con modo claro, oscuro y negro:
+  - **Gatitos**: azul tinta, durazno y blanco, letras redondeadas (Fredoka y Nunito).
+  - **Tinta**: blanco y negro, tarjetas blancas con contorno grueso y títulos en mayúsculas (Montserrat y Nunito).
+- En los dos, la barra de arriba termina en **gotas de tinta** y un gato se asoma sobre la tarjeta principal; otro aparece al final de la página.
+- Los gatos vienen de una colección de ilustraciones de uso libre (están en la carpeta de gatos, con su LEEME).
+- Sereno, Daylight y Panel siguen igual.
 
 **Novedades de la 0.3.0**
 - **Tres estilos** del sistema de diseño común de tus apps (Ajustes → Estilo): Sereno, Daylight y Panel, sincronizado entre dispositivos;
