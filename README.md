@@ -4,7 +4,13 @@ Tus libros en papel y tus lecturas digitales en un solo lugar. Funciona en el PC
 cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*. Lo digital (lo que hay en tu carpeta
 **Lecturas**, si está en el lector y cuánto llevas) lo sube la **Estación del lector**.
 
-**Versión 0.2.3 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
+**Versión 0.3.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
+
+**Novedades de la 0.3.0**
+- **Tres estilos** del sistema de diseño común de tus apps (Ajustes → Estilo): Sereno, Daylight y Panel, sincronizado entre dispositivos;
+  el **modo** (automático, claro, oscuro o negro) sigue siendo de cada dispositivo. Reemplaza a los colores.
+- Arriba de **Leyendo**: el libro en el que vas (portada, autor y cuánto llevas; tócalo para abrir su ficha) y cuatro cifras:
+  leyendo, por leer, terminados del año y deseos.
 
 - **Leyendo ahora:** lo que tienes a medias en papel (página en la que vas) y en el lector (avance de KOReader), juntos.
   Debajo, *Por leer* y *Terminados* del año.

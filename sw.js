@@ -1,7 +1,7 @@
 // Permite abrir la app sin internet. Siempre intenta traer la versión nueva primero.
-const CACHE = "biblioteca-v0.2.3";
+const CACHE = "biblioteca-v0.3.0";
 const ARCHIVOS = [
-  "./", "index.html", "css/estilos.css",
+  "./", "index.html", "css/temas.css", "css/estilos.css",
   "js/app.js", "js/nucleo.js", "js/registros.js", "js/modelo.js", "js/inventario.js", "js/isbn.js", "js/ficha.js", "js/vendor/zxing.min.js",
   "js/vistas/piezas.js", "js/vistas/inicio.js", "js/vistas/catalogo.js", "js/vistas/universidad.js", "js/vistas/rutas.js", "js/vistas/deseos.js",
   "js/comun/sync.js", "js/comun/crypto.js", "js/comun/github.js", "js/comun/merge.js",
