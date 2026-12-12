@@ -3,6 +3,7 @@ import { $, escapar, porcentaje, preferencia, guardarPreferencia, hace } from ".
 import { construir } from "../modelo.js";
 import { barra, vacio } from "./piezas.js";
 
+const SWITCH = `<div class="segmentado solo-movil" role="tablist"><button type="button" data-vista="universidad" aria-pressed="true">Lecturas</button><button type="button" data-vista="referencias" aria-pressed="false">Referencias</button></div>`;
 let semestre = preferencia("semestre", null);
 
 export function iniciarUniversidad() {
@@ -18,7 +19,7 @@ export function pintarUniversidad() {
   const raiz = $("#vista-universidad");
   const lecturas = construir().filter((e) => e.universidad);
   if (!lecturas.length) {
-    raiz.innerHTML = `<div class="cabeza"><h1>Universidad</h1></div>` +
+    raiz.innerHTML = `<div class="cabeza">${SWITCH}<h1 class="solo-escritorio">Universidad</h1></div>` +
       vacio("Sin lecturas todavía", "Aquí aparecen los archivos de <b>Lecturas/Universidad</b> cuando la Estación sube su inventario.");
     return;
   }
@@ -30,7 +31,8 @@ export function pintarUniversidad() {
 
   raiz.innerHTML = `
     <div class="cabeza">
-      <h1>Universidad</h1>
+      ${SWITCH}
+      <h1 class="solo-escritorio">Universidad</h1>
       <div class="espaciador"></div>
       <div class="chips sin-margen">${semestres.map((s) => `<button class="chip" data-semestre="${escapar(s)}" aria-pressed="${s === semestre}">${escapar(s)}${activos.has(s) ? " · actual" : ""}</button>`).join("")}</div>
     </div>

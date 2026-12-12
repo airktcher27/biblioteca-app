@@ -4,7 +4,23 @@ Tus libros en papel y tus lecturas digitales en un solo lugar. Funciona en el PC
 cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*. Lo digital (lo que hay en tu carpeta
 **Lecturas**, si está en el lector y cuánto llevas) lo sube la **Estación del lector**.
 
-**Versión 0.4.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados)**
+**Versión 0.5.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados) + Referencias**
+
+**Novedades de la 0.5.0 · gestor de referencias APA 7**
+- Pestaña nueva **Referencias** (en el celular está dentro de *Universidad*, con el selector Lecturas | Referencias).
+- **Agregar por DOI, PMID, ISBN o título:** los datos llegan de Crossref, doi.org, PubMed y Open Library. Si ya la tienes, avisa.
+- Cada referencia sale en **APA 7** (artículo, libro, libro editado, capítulo, tesis, informe, página web, ponencia), con su cita
+  entre paréntesis y narrativa, y una **clave** corta (`@bowlby1969attachment`) para citar en Tesis o en Notas.
+- **Copiar APA** con cursivas y sangría francesa para pegar en Word o Google Docs. **Exportar** la lista APA, BibTeX, RIS (Zotero, Mendeley),
+  la matriz en Excel o CSV.
+- **Matriz de literatura** editable: país, población, muestra, diseño, instrumentos, variables, hallazgo, limitaciones, relevancia y notas.
+  Lo que proponga Claude aparece resaltado hasta que lo aceptes.
+- **Colecciones** (una por trabajo o materia) y etiquetas. *Comprobar* revisa en Crossref o PubMed que el DOI o PMID existan y coincidan.
+- **Tus PDF** de Universidad sin referencia: ponles DOI con un toque (*Buscar DOI* busca por título en Crossref y PubMed).
+- **Conexiones:** el PDF unido, las notas de Notas que la citan (y *Nueva nota en Notas*), y lo parecido en Eco (en el PC).
+- Ajustes → *Referencias*: tu correo (opcional) para que Crossref y OpenAlex respondan más rápido y para buscar versiones abiertas.
+- Las colecciones que escriba otra app (Tesis) se guardan aunque esta versión no las conozca: nada se borra al guardar.
+
 
 **Novedades de la 0.4.0 · estilos Gatitos y Tinta**
 - Dos estilos nuevos en Ajustes → *Estilo*, cada uno con modo claro, oscuro y negro:

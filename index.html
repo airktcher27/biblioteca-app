@@ -34,9 +34,9 @@
       if (a.fondo) document.querySelector('meta[name="theme-color"]').setAttribute("content", a.fondo);
     } catch {}
   </script>
-  <link rel="stylesheet" href="css/temas.css?v=0.4.1">
-  <link rel="stylesheet" href="css/estilos.css?v=0.4.1">
-  <link rel="stylesheet" href="css/gatitos.css?v=0.4.1">
+  <link rel="stylesheet" href="css/temas.css?v=0.5.0">
+  <link rel="stylesheet" href="css/estilos.css?v=0.5.0">
+  <link rel="stylesheet" href="css/gatitos.css?v=0.5.0">
 </head>
 <body>
   <header class="barra">
@@ -50,6 +50,7 @@
       <a href="#rutas" data-vista="rutas">Rutas</a>
       <a href="#deseos" data-vista="deseos">Deseos</a>
       <a href="#universidad" data-vista="universidad">Universidad</a>
+      <a href="#referencias" data-vista="referencias">Referencias</a>
     </nav>
     <div class="espaciador"></div>
     <button id="boton-sync" class="boton fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
@@ -65,6 +66,7 @@
     <section id="vista-rutas" class="vista oculto"></section>
     <section id="vista-deseos" class="vista oculto"></section>
     <section id="vista-universidad" class="vista oculto"></section>
+    <section id="vista-referencias" class="vista oculto"></section>
   </main>
 
   <nav class="barra-inferior" aria-label="Secciones">
@@ -233,6 +235,41 @@
     <div class="dialogo-pie"><button type="button" class="boton primario" data-cerrar>Listo</button></div>
   </dialog>
 
+  <!-- Agregar una referencia -->
+  <dialog id="dialogo-nueva-ref" class="dialogo-ancho">
+    <form method="dialog" id="form-nueva-ref">
+      <div class="dialogo-cuerpo">
+        <h2>Agregar referencia</h2>
+        <div class="fila-isbn">
+          <label class="campo"><span>DOI, PMID, ISBN o título</span><input type="text" name="entrada" autocomplete="off" spellcheck="false" placeholder="10.1037/… · 31452104 · 978… · o el título del artículo"></label>
+          <button type="submit" class="boton" value="buscar">Buscar</button>
+        </div>
+        <p class="ayuda-chica" id="nueva-ref-estado"></p>
+        <div id="nueva-ref-resultados" class="lista-candidatos"></div>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton fantasma izquierda" id="boton-nueva-ref-mano">Llenar a mano</button>
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok" id="boton-nueva-ref-ok" disabled>Seguir</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Ver / editar una referencia -->
+  <dialog id="dialogo-referencia" class="dialogo-ancho">
+    <form method="dialog" id="form-referencia">
+      <div class="dialogo-cuerpo">
+        <h2 id="ref-titulo-dialogo">Referencia</h2>
+        <div id="ref-campos"></div>
+      </div>
+      <div class="dialogo-pie">
+        <button type="button" class="boton peligro izquierda oculto" id="boton-borrar-ref">Borrar</button>
+        <button type="button" class="boton" data-cerrar>Cancelar</button>
+        <button type="submit" class="boton primario" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Ajustes -->
   <dialog id="dialogo-ajustes">
     <div class="dialogo-cuerpo">
@@ -260,6 +297,11 @@
       <div class="ajustes-seccion">
         <h3>Estación del lector</h3>
         <p class="info-sync" id="info-inventario"></p>
+      </div>
+      <div class="ajustes-seccion">
+        <h3>Referencias <span class="sutil">(en este dispositivo)</span></h3>
+        <label class="campo"><span>Tu correo, para las bases académicas (opcional)</span><input type="text" id="correo-academico" inputmode="email" autocomplete="email" spellcheck="false" placeholder="nombre@unal.edu.co"></label>
+        <p class="ayuda-chica">Crossref y OpenAlex responden más rápido si lo das, y con él busco versiones gratis y legales de los artículos (Unpaywall). Solo se envía a esas bases.</p>
       </div>
       <div class="ajustes-seccion">
         <h3>Respaldo</h3>
@@ -312,6 +354,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=0.4.1"></script>
+  <script type="module" src="js/app.js?v=0.5.0"></script>
 </body>
 </html>

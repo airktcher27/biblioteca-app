@@ -9,6 +9,8 @@ import { pintarUniversidad, iniciarUniversidad } from "./vistas/universidad.js";
 import { pintarRutas, iniciarRutas, abrirRuta, agregarEnRutas } from "./vistas/rutas.js";
 import { pintarDeseos, iniciarDeseos } from "./vistas/deseos.js";
 import { abrirFicha, abrirAgregar, iniciarFicha, cumplirDeseos } from "./ficha.js";
+import { pintarReferencias, iniciarReferencias, abrirAgregarReferencia, abrirReferencia, guardarCorreoAcademico, correoAcademico } from "./vistas/referencias.js";
+import { alCambiarOtraApp } from "./otras-apps.js";
 // Estilos del sistema de diseño "Apps de Mateo" (los colores están en css/temas.css).
 const ESTILOS = [
   { id: "sereno", nombre: "Sereno", muestra: ["#f2ede3", "#33452f", "#dce3d0", "#fbf8f2"],
@@ -33,12 +35,22 @@ function estiloCompartido() {
 }
 
 const AJUSTES = () => ({ tema: "auto", paleta: "morado" });
-const datosIniciales = () => ({ esquema: ESQUEMA, ajustes: AJUSTES(), obras: [], ediciones: [], digitales: [], rutas: [] });
+const datosIniciales = () => ({ esquema: ESQUEMA, ajustes: AJUSTES(), obras: [], ediciones: [], digitales: [], rutas: [], referencias: [], colecciones: [], otros: [] });
 
 function normalizar(d) {
   if (!d || typeof d !== "object") return datosIniciales();
   d.ajustes = { ...AJUSTES(), ...(d.ajustes || {}) };
-  for (const k of ["obras", "ediciones", "digitales", "rutas"]) if (!Array.isArray(d[k])) d[k] = [];
+  for (const k of ["obras", "ediciones", "digitales", "rutas", "referencias", "colecciones", "otros"]) if (!Array.isArray(d[k])) d[k] = [];
+  for (const r of d.referencias) {
+    if (!Array.isArray(r.autores)) r.autores = [];
+    if (!Array.isArray(r.editores)) r.editores = [];
+    if (!Array.isArray(r.etiquetas)) r.etiquetas = [];
+    if (!Array.isArray(r.colecciones)) r.colecciones = [];
+    if (!r.matriz || typeof r.matriz !== "object") r.matriz = {};
+    r.tipo ||= "articulo";
+    r.titulo ??= "";
+    r.clave ||= r.id;
+  }
   for (const o of d.obras) if (!Array.isArray(o.autores)) o.autores = o.autores ? [o.autores] : [];
   for (const r of d.rutas) if (!Array.isArray(r.pasos)) r.pasos = [];
   d.esquema = ESQUEMA;
@@ -123,7 +135,7 @@ function aplicarApariencia() {
 matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => estado.datos && aplicarApariencia());
 
 // ---------- pestañas ----------
-const VISTAS = ["inicio", "catalogo", "rutas", "deseos", "universidad"];
+const VISTAS = ["inicio", "catalogo", "rutas", "deseos", "universidad", "referencias"];
 const vistaDeHash = () => {
   const h = location.hash.slice(1);
   return VISTAS.includes(h) ? h : null;
@@ -141,7 +153,9 @@ function cambiarVista(nueva) {
 }
 window.addEventListener("hashchange", () => {
   const libro = location.hash.match(/^#libro\/(.+)$/);
+  const ref = location.hash.match(/^#ref\/(.+)$/);
   if (libro) abrirFicha(decodeURIComponent(libro[1]));
+  else if (ref) { cambiarVista("referencias"); abrirReferencia(decodeURIComponent(ref[1])); }
   else cambiarVista(location.hash.slice(1));
 });
 
@@ -157,11 +171,14 @@ function pintar() {
     mostrarToast(llegados.length === 1 ? `“${llegados[0].titulo}” ya está en tu biblioteca: salió de deseos` : `${llegados.length} deseos ya están en tu biblioteca`);
   }
   for (const v of VISTAS) $(`#vista-${v}`).classList.toggle("oculto", v !== vista);
-  document.querySelectorAll("[data-vista]").forEach((b) => b.setAttribute("aria-current", b.dataset.vista === vista ? "page" : "false"));
+  // En el celular, Referencias vive dentro de Universidad (la barra de abajo no tiene sitio para otra pestaña).
+  document.querySelectorAll(".pestanas [data-vista]").forEach((b) => b.setAttribute("aria-current", b.dataset.vista === vista ? "page" : "false"));
+  document.querySelectorAll(".barra-inferior [data-vista]").forEach((b) => b.setAttribute("aria-current", b.dataset.vista === (vista === "referencias" ? "universidad" : vista) ? "page" : "false"));
   if (vista === "inicio") pintarInicio();
   else if (vista === "catalogo") pintarCatalogo();
   else if (vista === "rutas") pintarRutas();
   else if (vista === "deseos") pintarDeseos();
+  else if (vista === "referencias") pintarReferencias();
   else pintarUniversidad();
 }
 
@@ -226,6 +243,7 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-accion]");
   if (a?.dataset.accion === "agregar") {
     if (vista === "rutas" && a.classList.contains("agregar-inferior")) agregarEnRutas();
+    else if (vista === "referencias") abrirAgregarReferencia();
     else abrirAgregar({ modo: vista === "deseos" ? "deseo" : "nuevo" });
     return;
   }
@@ -255,6 +273,9 @@ document.querySelectorAll("dialog").forEach((d) =>
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
   })
 );
+$("#dialogo-referencia").addEventListener("close", () => {
+  if (location.hash.startsWith("#ref/")) history.replaceState(null, "", `#${vista}`);
+});
 $("#dialogo-ficha").addEventListener("close", () => {
   if (location.hash.startsWith("#libro/")) history.replaceState(null, "", `#${vista}`);
 });
@@ -270,6 +291,7 @@ function abrirAjustes() {
   $("#version").textContent = VERSION;
   pintarAjustesApariencia();
   pintarAjustesSync();
+  $("#correo-academico").value = correoAcademico();
   $("#dialogo-ajustes").showModal();
 }
 
@@ -322,6 +344,20 @@ function pintarAjustesSync() {
     <button class="boton" data-accion-app="olvidar-clave">Olvidar contraseña aquí</button>
     <button class="boton peligro" data-accion-app="desconectar">Desconectar</button>`;
 }
+
+$("#correo-academico").addEventListener("change", (e) => guardarCorreoAcademico(e.target.value));
+
+// Tesis (o Eco) escribió referencias en este dispositivo mientras la Biblioteca estaba abierta: se recargan.
+alCambiarOtraApp("biblioteca", async ({ cols = [] }) => {
+  const propias = ["referencias", "colecciones"].filter((c) => !cols.length || cols.includes(c));
+  if (!propias.length) return;
+  const regs = (await sync.store.getAllRecords()).filter((r) => !r.deleted);
+  const nuevos = desdeRegistros(regs);
+  for (const c of propias) estado.datos[c] = nuevos[c];
+  normalizar(estado.datos);
+  guardar(); // deja la Biblioteca al día con lo que escribió la otra app, sin borrar nada
+  if (!document.activeElement?.matches?.("input, textarea, select")) pintar();
+});
 
 // ---------- conectar / contraseña ----------
 function abrirConectar() {
@@ -424,12 +460,16 @@ iniciarUniversidad();
 iniciarRutas();
 iniciarDeseos();
 iniciarFicha();
+iniciarReferencias();
 const libroInicial = location.hash.match(/^#libro\/(.+)$/);
-if (!libroInicial) history.replaceState(null, "", `#${vista}`);
+const refInicial = location.hash.match(/^#ref\/(.+)$/);
+if (refInicial) vista = "referencias";
+if (!libroInicial && !refInicial) history.replaceState(null, "", `#${vista}`);
 pintar();
 listo = true;
 pintarEstadoSync(sync.estado, sync.mensaje);
 if (libroInicial) abrirFicha(decodeURIComponent(libroInicial[1]));
+if (refInicial) abrirReferencia(decodeURIComponent(refInicial[1]));
 sync.iniciar();
 
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
