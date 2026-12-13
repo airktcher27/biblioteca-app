@@ -20,26 +20,33 @@
         panel: "family=Space+Grotesk:wght@400;500;600;700&family=DotGothic16",
         gatitos: "family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800",
         tinta: "family=Montserrat:wght@500;600;700;800&family=Nunito:wght@400;600;700;800",
+        sobrio: "", // Sobrio trae su letra dentro de la app (css/fuentes-sobrio.css)
       };
       const a = JSON.parse(localStorage.getItem("biblioteca:apariencia") || "{}");
       const raiz = document.documentElement;
       const pedido = a.estilo || localStorage.getItem("apps:estilo");
-      const estilo = FUENTES[pedido] ? pedido : "sereno";
+      const estilo = pedido in FUENTES ? pedido : "sereno";
       const modo = a.tema === "claro" || a.tema === "oscuro" || a.tema === "negro" ? a.tema
         : (matchMedia("(prefers-color-scheme: light)").matches ? "claro" : "oscuro");
       raiz.dataset.estilo = estilo;
       raiz.dataset.modo = modo;
       raiz.dataset.tema = modo === "claro" ? "claro" : "oscuro";
-      document.getElementById("fuentes-estilo").href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      const enlace = document.getElementById("fuentes-estilo");
+      if (FUENTES[estilo]) enlace.href = "https://fonts.googleapis.com/css2?" + FUENTES[estilo] + "&display=swap";
+      else enlace.removeAttribute("href");
       if (a.fondo) document.querySelector('meta[name="theme-color"]').setAttribute("content", a.fondo);
     } catch {}
   </script>
-  <link rel="stylesheet" href="css/temas.css?v=0.5.0">
-  <link rel="stylesheet" href="css/estilos.css?v=0.5.0">
-  <link rel="stylesheet" href="css/gatitos.css?v=0.5.0">
+  <script src="js/apariencia.js?v=0.7.0"></script>
+  <link rel="stylesheet" href="css/temas.css?v=0.7.0">
+  <link rel="stylesheet" href="css/fuentes-sobrio.css?v=0.7.0">
+  <link rel="stylesheet" href="css/movimiento.css?v=0.7.0">
+  <link rel="stylesheet" href="css/estilos.css?v=0.7.0">
+  <link rel="stylesheet" href="css/gatitos.css?v=0.7.0">
+  <script src="js/movimiento.js?v=0.7.0" defer></script>
 </head>
 <body>
-  <header class="barra">
+  <header class="barra mv-vt-cabecera">
     <div class="marca">
       <span class="marca-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15.2 5.3l3.8-1 3.6 14.5-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
       <span class="marca-texto">Biblioteca</span>
@@ -54,7 +61,7 @@
     </nav>
     <div class="espaciador"></div>
     <button id="boton-sync" class="boton fantasma estado-sync" data-estado="sin-configurar" title="Sincronización">
-      <span class="punto"></span><span class="texto">Sin conectar</span>
+      <span class="punto"></span><svg class="check-sync" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="texto">Sin conectar</span>
     </button>
     <button id="boton-ajustes" class="boton boton-icono" title="Ajustes" aria-label="Ajustes">⚙︎</button>
   </header>
@@ -69,7 +76,9 @@
     <section id="vista-referencias" class="vista oculto"></section>
   </main>
 
-  <nav class="barra-inferior" aria-label="Secciones">
+  <button class="mv-arriba" type="button" aria-label="Volver arriba">↑</button>
+
+  <nav class="barra-inferior mv-vt-barra" aria-label="Secciones">
     <a href="#inicio" data-vista="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 5.5a9 9 0 0 1 9 0a9 9 0 0 1 9 0M3 5.5v13M12 5.5v13M21 5.5v13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Leyendo</span></a>
     <a href="#catalogo" data-vista="catalogo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h4v15H5zM10 4.5h4v15h-4zM15.2 5.3l3.8-1 3.6 14.5-3.8 1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Biblioteca</span></a>
     <button type="button" class="agregar-inferior" data-accion="agregar" aria-label="Agregar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
@@ -79,13 +88,13 @@
   </nav>
 
   <!-- Ficha de un libro -->
-  <dialog id="dialogo-ficha" class="dialogo-ancho">
+  <dialog id="dialogo-ficha" class="dialogo-ancho mv-dialogo">
     <div class="dialogo-cuerpo" id="ficha-cuerpo"></div>
     <div class="dialogo-pie" id="ficha-pie"></div>
   </dialog>
 
   <!-- Agregar / editar ejemplar en papel -->
-  <dialog id="dialogo-agregar">
+  <dialog id="dialogo-agregar" class="mv-dialogo">
     <form method="dialog" id="form-agregar">
       <div class="dialogo-cuerpo">
         <h2 id="titulo-agregar">Agregar libro en papel</h2>
@@ -156,7 +165,7 @@
   </dialog>
 
   <!-- Editar datos de la obra -->
-  <dialog id="dialogo-editar">
+  <dialog id="dialogo-editar" class="mv-dialogo">
     <form method="dialog" id="form-editar">
       <div class="dialogo-cuerpo">
         <h2>Editar datos</h2>
@@ -175,7 +184,7 @@
   </dialog>
 
   <!-- Unir un archivo con una obra -->
-  <dialog id="dialogo-unir">
+  <dialog id="dialogo-unir" class="mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2 id="unir-titulo">Unir</h2>
       <input type="search" id="unir-buscar" class="buscador" placeholder="Buscar…" autocomplete="off">
@@ -185,7 +194,7 @@
   </dialog>
 
   <!-- Decisión de edición -->
-  <dialog id="dialogo-decision">
+  <dialog id="dialogo-decision" class="mv-dialogo">
     <form method="dialog" id="form-decision">
       <div class="dialogo-cuerpo">
         <h2>Decisión de edición</h2>
@@ -211,7 +220,7 @@
   </dialog>
 
   <!-- Crear / editar una ruta -->
-  <dialog id="dialogo-ruta">
+  <dialog id="dialogo-ruta" class="mv-dialogo">
     <form method="dialog" id="form-ruta">
       <div class="dialogo-cuerpo">
         <h2 id="titulo-ruta">Nueva ruta</h2>
@@ -226,7 +235,7 @@
   </dialog>
 
   <!-- Agregar pasos a una ruta -->
-  <dialog id="dialogo-paso">
+  <dialog id="dialogo-paso" class="mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2 id="paso-titulo">Agregar paso</h2>
       <input type="search" id="paso-buscar" class="buscador" placeholder="Busca en tu biblioteca, o escribe algo que aún no tienes…" autocomplete="off">
@@ -236,7 +245,7 @@
   </dialog>
 
   <!-- Agregar una referencia -->
-  <dialog id="dialogo-nueva-ref" class="dialogo-ancho">
+  <dialog id="dialogo-nueva-ref" class="dialogo-ancho mv-dialogo">
     <form method="dialog" id="form-nueva-ref">
       <div class="dialogo-cuerpo">
         <h2>Agregar referencia</h2>
@@ -256,7 +265,7 @@
   </dialog>
 
   <!-- Ver / editar una referencia -->
-  <dialog id="dialogo-referencia" class="dialogo-ancho">
+  <dialog id="dialogo-referencia" class="dialogo-ancho mv-dialogo">
     <form method="dialog" id="form-referencia">
       <div class="dialogo-cuerpo">
         <h2 id="ref-titulo-dialogo">Referencia</h2>
@@ -271,12 +280,17 @@
   </dialog>
 
   <!-- Ajustes -->
-  <dialog id="dialogo-ajustes">
+  <dialog id="dialogo-ajustes" class="mv-dialogo">
     <div class="dialogo-cuerpo">
       <h2>Ajustes</h2>
       <div class="ajustes-seccion">
         <h3>Estilo</h3>
         <div class="estilos-opciones" id="opciones-estilo"></div>
+      </div>
+
+      <div class="ajustes-seccion" id="seccion-tono">
+        <h3>Tono <span class="sutil">(de Sobrio, en todas tus apps)</span></h3>
+        <div id="opciones-tono"></div>
       </div>
 
       <div class="ajustes-seccion">
@@ -287,6 +301,12 @@
           <button type="button" data-tema="oscuro">Oscuro</button>
           <button type="button" data-tema="negro">Negro</button>
         </div>
+      </div>
+
+      <div class="ajustes-seccion">
+        <h3>Movimiento <span class="sutil">(en este dispositivo)</span></h3>
+        <div id="opciones-movimiento"></div>
+        <p class="ap-ayuda">Suave deja solo fundidos. Apagado quita todo el movimiento en todas tus apps de este equipo.</p>
       </div>
 
       <div class="ajustes-seccion">
@@ -316,7 +336,7 @@
   </dialog>
 
   <!-- Conectar con GitHub -->
-  <dialog id="dialogo-conectar">
+  <dialog id="dialogo-conectar" class="mv-dialogo">
     <form method="dialog" id="form-conectar">
       <div class="dialogo-cuerpo">
         <h2>Conectar con GitHub</h2>
@@ -337,7 +357,7 @@
   </dialog>
 
   <!-- Contraseña de cifrado -->
-  <dialog id="dialogo-desbloquear">
+  <dialog id="dialogo-desbloquear" class="mv-dialogo">
     <form method="dialog" id="form-desbloquear">
       <div class="dialogo-cuerpo">
         <h2 id="titulo-contrasena">Escribe tu contraseña de cifrado</h2>
@@ -354,6 +374,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=0.5.0"></script>
+  <script type="module" src="js/app.js?v=0.7.0"></script>
 </body>
 </html>

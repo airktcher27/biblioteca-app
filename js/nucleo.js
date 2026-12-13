@@ -1,6 +1,6 @@
 // Núcleo compartido: estado, utilidades y catálogos.
 
-export const VERSION = "0.6.0";
+export const VERSION = "0.7.0";
 export const ESQUEMA = 1;
 
 // datos: lo que se sincroniza (obras, ediciones en papel, vínculos con archivos digitales).
@@ -13,6 +13,24 @@ export const pintar = () => ganchos.pintar();
 export const toast = (t, o) => ganchos.toast(t, o);
 export const abrirFicha = (id) => ganchos.abrirFicha(id);
 export const irA = (vista, extra) => ganchos.irA(vista, extra);
+
+// ---------- movimiento ----------
+// Lista viva (efecto 9): las tarjetas o filas se deslizan a su nuevo lugar cuando la lista cambia
+// (otro filtro, otro orden). `cambio` repinta y reemplaza el contenedor `sel`; aquí se conserva el
+// contenedor viejo con las piezas nuevas para que Movimiento.reordenar compare posiciones por data-mv-id.
+export function reordenarVivo(sel, cambio) {
+  const vieja = document.querySelector(sel);
+  if (!window.Movimiento || !vieja) { cambio(); return; }
+  window.Movimiento.reordenar(vieja, () => {
+    cambio();
+    const nueva = document.querySelector(sel);
+    if (nueva && nueva !== vieja) {
+      vieja.className = nueva.className;
+      vieja.replaceChildren(...nueva.childNodes);
+      nueva.replaceWith(vieja);
+    }
+  });
+}
 
 // ---------- utilidades ----------
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);

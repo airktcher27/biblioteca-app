@@ -575,3 +575,53 @@ a.boton { text-decoration: none; color: inherit; display: inline-block; }
   .ref-apa { font-size: 14px; }
   .desplegable-panel { right: auto; left: 0; }
 }
+
+/* ===== Sobrio y movimiento (base común diseno-apps 1.0.0) ===== */
+/* Puente de Sobrio: el libro en el que vas sobre la barra oscura, las cuatro cifras en tarjetas pastel
+   y la barra de abajo oscura en el celular. Solo con Sobrio: los otros estilos se ven igual que antes. */
+html[data-estilo="sobrio"] .tarjeta-destacada { background: var(--rail); color: var(--on-rail); }
+html[data-estilo="sobrio"][data-modo="negro"] .tarjeta-destacada { border: 1px solid var(--line); }
+html[data-estilo="sobrio"] .mini-dato { background: var(--tarjeta-1); color: var(--tinta-tarjeta); }
+html[data-estilo="sobrio"] .mini-dato:nth-child(4n+2) { background: var(--tarjeta-2); }
+html[data-estilo="sobrio"] .mini-dato:nth-child(4n+3) { background: var(--tarjeta-3); }
+html[data-estilo="sobrio"] .mini-dato:nth-child(4n+4) { background: var(--tarjeta-4); }
+html[data-estilo="sobrio"] :is(.mini-etiqueta, .mini-detalle) { color: var(--tinta-tarjeta-suave); }
+@media (max-width: 760px) {
+  html[data-estilo="sobrio"] .barra-inferior { background: var(--rail); border-top-color: transparent; }
+  html[data-estilo="sobrio"] .barra-inferior a { color: color-mix(in srgb, var(--on-rail) 62%, var(--rail)); }
+  html[data-estilo="sobrio"] .barra-inferior a[aria-current="page"] { color: var(--on-rail); }
+}
+
+/* Levantar al pasar el cursor (efecto 2): la tarjeta de un libro no tiene fondo, así que la sombra va en la portada. */
+.libro.mv-vivo:hover { box-shadow: none; }
+.libro.mv-vivo .portada { transition: box-shadow var(--dur-2, 180ms) ease; }
+@media (hover: hover) {
+  .libro.mv-vivo:hover .portada { transform: none; box-shadow: var(--sombra-vivo, none); }
+}
+.carrusel { padding-top: 4px; }
+
+/* Presionar (efecto 3) en botones, filas y tarjetas que se tocan. */
+:where(.boton, .chip, .estilo-opcion, .segmentado button, #opciones-tema button, .agregar-inferior, .fila-clase,
+  .fila-lectura, .fila-elegir, .deseo, .decision-fila, .candidato) {
+  transition: scale var(--dur-1, 120ms) var(--ease-salida, ease);
+}
+/* Filas que además aparecen al llegar (S1): las dos transiciones juntas. */
+html.mv-js:not([data-movimiento="apagado"]) :is(.fila-lectura, .deseo).mv-aparece {
+  transition: opacity var(--dur-4) var(--ease-salida), translate var(--dur-4) var(--ease-salida), scale var(--dur-1) var(--ease-salida);
+}
+:where(.boton, .chip, .estilo-opcion, .segmentado button, #opciones-tema button, .agregar-inferior, .fila-clase,
+  .fila-lectura, .fila-elegir, .deseo, .decision-fila, .candidato):active:not(:disabled) { scale: var(--mv-presiona, 1); }
+/* Las filas de deseos y la tarjeta de deseo traen sus propios botones: no se encoge la fila entera al tocar uno. */
+.deseo:has(.boton:active) { scale: 1; }
+html[data-movimiento="apagado"] :where(.boton, .chip, .estilo-opcion, .segmentado button, #opciones-tema button, .agregar-inferior,
+  .fila-clase, .fila-lectura, .fila-elegir, .deseo, .decision-fila, .candidato) { transition: none; }
+
+/* Sincronizado: un check que se dibuja (efecto 12) en lugar del punto verde. */
+.estado-sync .check-sync { display: none; width: 14px; height: 14px; fill: none; stroke: var(--bien); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.estado-sync[data-estado="sincronizado"] .check-sync { display: block; }
+.estado-sync[data-estado="sincronizado"] .punto { display: none; }
+
+/* Volver arriba (S7): por encima de la barra de abajo del celular. */
+@media (max-width: 760px) {
+  body { --mv-arriba-alto: 66px; }
+}

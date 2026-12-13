@@ -61,7 +61,7 @@ function fila(e) {
   const g = e.digitales[0];
   const l = g.lectura || {};
   const av = typeof l.avance === "number" ? l.avance : null;
-  return `<button type="button" class="fila-lectura" data-ficha="${escapar(e.id)}">
+  return `<button type="button" class="fila-lectura mv-aparece" data-ficha="${escapar(e.id)}">
     <span class="formato">${escapar(g.formato)}</span>
     <span class="fila-texto"><b>${escapar(e.titulo)}</b>
       <small>${[e.autores?.[0], l.ultima_vez ? hace(l.ultima_vez) : "", l.subrayados ? `${l.subrayados} subrayados` : ""].filter(Boolean).map(escapar).join(" · ")}</small></span>

@@ -110,7 +110,7 @@ export function pintarRutas() {
 function tarjetaRuta(r, s) {
   const tapas = s.pasos.filter((x) => x.entrada).slice(0, 4).map((x) => portada(x.entrada, "mini")).join("");
   const sig = s.siguiente;
-  return `<button type="button" class="ruta-tarjeta" data-ruta-accion="abrir" data-ruta="${escapar(r.id)}">
+  return `<button type="button" class="ruta-tarjeta mv-vivo" data-ruta-accion="abrir" data-ruta="${escapar(r.id)}">
     <div class="ruta-tapas">${tapas || `<span class="ruta-tapas-vacio">Sin libros aún</span>`}</div>
     <b class="ruta-nombre">${escapar(r.nombre)}</b>
     ${r.descripcion ? `<span class="ruta-desc">${escapar(r.descripcion)}</span>` : ""}

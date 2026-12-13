@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.7.0 · Sobrio y movimiento
+- Adopta la base común `diseno-apps` 1.0.0: estilo **Sobrio** (letra Plus Jakarta Sans incluida), **Tono** compartido (12) y **Movimiento** por dispositivo (Automático, Completo, Suave, Apagado).
+- Efectos: entrada escalonada, tarjetas que suben, presionar, transición entre pestañas, diálogos y avisos con entrada y salida, círculo al cambiar estilo, modo o tono, check de sincronizado que se dibuja, libros que se reacomodan al filtrar u ordenar, filas que aparecen al bajar y botón *Volver arriba*.
+- Con Sobrio, las tarjetas de Inicio usan los colores del tono.
+- El service worker guarda la letra y los archivos nuevos para usar sin internet.
+
 ## 0.6.0 · Rutas en Paideia
 - **Rutas** queda de consulta: tus rutas se arman y se editan en Paideia. Aquí ves el avance y puedes borrar una ruta; un aviso enlaza a Paideia y dice cómo pasarlas (Paideia → Ajustes → Rutas → *Traer libros y rutas de Biblioteca*).
 - Lo que marcas como **Terminado** sigue avanzando los pasos aquí y, al abrir Paideia web en el mismo navegador, también allá.

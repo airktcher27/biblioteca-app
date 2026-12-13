@@ -4,7 +4,17 @@ Tus libros en papel y tus lecturas digitales en un solo lugar. Funciona en el PC
 cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*. Lo digital (lo que hay en tu carpeta
 **Lecturas**, si está en el lector y cuánto llevas) lo sube la **Estación del lector**.
 
-**Versión 0.6.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados) + Referencias**
+**Versión 0.7.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados) + Referencias**
+
+**Novedades de la 0.7.0 · estilo Sobrio y movimiento**
+- Ajustes → Estilo trae **Sobrio**, el estilo común de tus apps, con su letra dentro de la app (funciona sin internet).
+- Con Sobrio aparece **Tono** (12 colores); el tono es el mismo en todas tus apps.
+- Ajustes → **Movimiento** (en este dispositivo): Automático, Completo, Suave o Apagado.
+- Efectos: las pantallas entran escalonadas, las tarjetas suben al pasar el dedo o el ratón, los botones se hunden al tocarlos,
+  el cambio de pestaña se desliza, los diálogos y avisos entran y salen suaves, el estilo, el modo y el tono se extienden en
+  círculo desde el botón, el check de sincronizado se dibuja, los libros se reacomodan al filtrar u ordenar, las filas
+  aparecen al bajar y hay un botón para volver arriba en las páginas largas.
+- Los cinco estilos de antes siguen igual.
 
 **Novedades de la 0.6.0 · las rutas viven en Paideia**
 - *Rutas* queda de consulta (ver avance y borrar). Las rutas se arman y se editan en Paideia; para pasarlas una vez:

@@ -150,7 +150,7 @@ function tarjeta(r, sufijo) {
   if (r.huella) b.push(`<span class="insignia lector">PDF</span>`);
   if (Object.keys(r.propuesto || {}).length) b.push(`<span class="insignia" title="Hay campos que propuso Claude y no has revisado">Propuesto por Claude</span>`);
   b.push(`<span class="insignia" title="Población, muestra, diseño y hallazgo">Matriz ${Math.round(llena * 4)}/4</span>`);
-  return `<article class="ref">
+  return `<article class="ref mv-aparece">
     <p class="ref-apa">${R.apaHTML(r, { sufijo })}</p>
     <div class="ref-pie">
       <code class="clave">@${escapar(r.clave)}</code>
@@ -211,7 +211,7 @@ function htmlLecturas() {
   const lista = sin.filter((a) => !t || plano2(`${a.titulo} ${(a.autores || []).join(" ")} ${a.materia || ""}`).includes(t));
   return `<p class="ayuda-chica">Archivos de tus lecturas que todavía no tienen referencia. Busco el DOI por el título en Crossref y tú eliges el correcto; así la cita queda unida a su PDF.</p>
     <p class="contador">${sin.length} sin referencia · ${archivos.length - sin.length} ya unidos</p>
-    ${lista.length ? `<div class="lista-pdf">${lista.slice(0, 200).map((a) => `<div class="fila-pdf">
+    ${lista.length ? `<div class="lista-pdf">${lista.slice(0, 200).map((a) => `<div class="fila-pdf mv-aparece">
       <span class="formato">${escapar(a.formato)}</span>
       <span class="fila-texto"><b>${escapar(a.titulo)}</b><small>${escapar([(a.autores || [])[0], a.anio, a.materia, a.semestre].filter(Boolean).join(" · "))}</small></span>
       ${a.doi ? `<button class="boton chico primario" data-ref-pdf-doi="${escapar(a.huella)}">Usar su DOI</button>` : ""}

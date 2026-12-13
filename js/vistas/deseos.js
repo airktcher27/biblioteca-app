@@ -1,5 +1,5 @@
 // Deseos: lo que quieres conseguir (en papel o en digital) y la bitácora de decisiones de edición.
-import { $, estado, escapar, plano2, preferencia, guardarPreferencia, FORMATOS_DESEO, PRIORIDADES, pesos, formatoPesos, fechaCorta } from "../nucleo.js";
+import { $, estado, escapar, plano2, preferencia, guardarPreferencia, reordenarVivo, FORMATOS_DESEO, PRIORIDADES, pesos, formatoPesos, fechaCorta } from "../nucleo.js";
 import { construir, autoresTexto } from "../modelo.js";
 import { enlacesTiendas } from "../isbn.js";
 import { abrirAgregar, yaLoTengo } from "../ficha.js";
@@ -15,7 +15,7 @@ export function iniciarDeseos() {
     const p = e.target.closest("[data-pestana-deseos]");
     if (p) { pestana = p.dataset.pestanaDeseos; guardarPreferencia("deseos-pestana", pestana); pintarDeseos(); return; }
     const f = e.target.closest("[data-formato-deseo]");
-    if (f) { formato = f.dataset.formatoDeseo; guardarPreferencia("deseos-formato", formato); pintarDeseos(); return; }
+    if (f) { formato = f.dataset.formatoDeseo; guardarPreferencia("deseos-formato", formato); reordenarVivo(".lista-deseos", pintarDeseos); return; }
     const a = e.target.closest("[data-deseo-accion]");
     if (!a) return;
     e.stopPropagation();
@@ -86,7 +86,7 @@ function filaDeseo(e) {
     : d.formato === "digital" && e.enPapel ? `<span class="insignia papel">Ya lo tienes en papel</span>` : "";
   const busqueda = d.isbn || [e.titulo, autoresTexto(e.autores)].filter(Boolean).join(" ");
   const tiendas = enlacesTiendas(busqueda);
-  return `<div class="deseo" data-ficha="${escapar(e.id)}">
+  return `<div class="deseo mv-aparece" data-ficha="${escapar(e.id)}" data-mv-id="${escapar(e.id)}">
     ${portada(e, "chica")}
     <div class="deseo-info">
       <b>${escapar(e.titulo)}</b>

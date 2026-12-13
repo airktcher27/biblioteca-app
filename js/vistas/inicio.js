@@ -91,7 +91,7 @@ const DECORADO = `<svg class="decorado" viewBox="0 0 220 150" aria-hidden="true"
 function htmlResumen(leyendo, porLeer, terminados, todas, anio) {
   const e = leyendo[0];
   const destacada = e
-    ? `<button type="button" class="tarjeta-destacada" data-ficha="${escapar(e.id)}">${DECORADO}
+    ? `<button type="button" class="tarjeta-destacada mv-vivo" data-ficha="${escapar(e.id)}">${DECORADO}
         ${portada(e, "chica")}
         <span class="destacada-texto">
           <span class="etiqueta-destacada">Sigues con</span>

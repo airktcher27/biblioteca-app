@@ -1,5 +1,5 @@
 // Catálogo: todos tus libros (papel y digitales, sin las lecturas de la universidad), con búsqueda y filtros.
-import { $, escapar, plano2, preferencia, guardarPreferencia } from "../nucleo.js";
+import { $, escapar, plano2, preferencia, guardarPreferencia, reordenarVivo } from "../nucleo.js";
 import { construir, categorias, autoresTexto } from "../modelo.js";
 import { completarTodos } from "../ficha.js";
 import { toast } from "../nucleo.js";
@@ -30,13 +30,14 @@ export function iniciarCatalogo() {
       return;
     }
     const f = e.target.closest("[data-filtro]");
-    if (f) { filtro = f.dataset.filtro; guardarPreferencia("filtro", filtro); pintarCatalogo(); }
+    // Al cambiar de filtro los libros que quedan se deslizan a su lugar (lista viva).
+    if (f) { filtro = f.dataset.filtro; guardarPreferencia("filtro", filtro); reordenarVivo("#lista-libros > .rejilla-libros", pintarCatalogo); }
   });
   raiz.addEventListener("change", (e) => {
     if (e.target.id !== "orden") return;
     orden = e.target.value;
     guardarPreferencia("orden", orden);
-    pintarLista();
+    reordenarVivo("#lista-libros > .rejilla-libros", pintarLista);
   });
 }
 
@@ -103,6 +104,6 @@ function pintarLista() {
   lista.sort(cmp);
   $("#contador").textContent = `${lista.length} ${lista.length === 1 ? "libro" : "libros"}`;
   $("#lista-libros").innerHTML = lista.length
-    ? `<div class="rejilla-libros">${lista.map(tarjetaLibro).join("")}</div>`
+    ? `<div class="rejilla-libros">${lista.map((e) => tarjetaLibro(e, "mv-aparece")).join("")}</div>`
     : vacio("No hay nada aquí", q.length ? "Prueba con otras palabras." : "Agrega libros o cambia el filtro.");
 }

@@ -34,8 +34,10 @@ export function detalleAvance(e) {
   return ["en el lector", l?.ultima_vez ? hace(l.ultima_vez) : ""].filter(Boolean).join(" · ");
 }
 
-export function tarjetaLibro(e) {
-  return `<button type="button" class="libro" data-ficha="${escapar(e.id)}">
+// clase: extra opcional ("mv-aparece" en listas largas). Con .map(tarjetaLibro) llega el índice: se ignora.
+export function tarjetaLibro(e, clase) {
+  const extra = typeof clase === "string" && clase ? ` ${clase}` : "";
+  return `<button type="button" class="libro mv-vivo${extra}" data-ficha="${escapar(e.id)}" data-mv-id="${escapar(e.id)}">
     ${portada(e)}
     <div class="libro-info">
       <b class="libro-titulo">${escapar(e.titulo)}</b>
@@ -47,7 +49,7 @@ export function tarjetaLibro(e) {
 }
 
 export function tarjetaLeyendo(e) {
-  return `<button type="button" class="leyendo" data-ficha="${escapar(e.id)}">
+  return `<button type="button" class="leyendo mv-vivo" data-ficha="${escapar(e.id)}">
     ${portada(e, "chica")}
     <div class="leyendo-info">
       <b>${escapar(e.titulo)}</b>
