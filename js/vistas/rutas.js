@@ -1,4 +1,6 @@
 // Rutas de lectura: listas ordenadas que mezclan libros en papel, archivos digitales, deseos y pasos de texto.
+// Desde la 0.6 las rutas viven en Paideia: aquí quedan de consulta (ver, avance y borrar). Lo que marcas como
+// Terminado sigue avanzando sus pasos aquí y, al abrir Paideia web, también allá.
 import { $, estado, escapar, guardar, pintar, toast, nuevoId, plano2, preferencia, guardarPreferencia, porcentaje, FORMATOS_DESEO } from "../nucleo.js";
 import { construir, resumenRuta, autoresTexto } from "../modelo.js";
 import { enlacesTiendas } from "../isbn.js";
@@ -8,6 +10,10 @@ let abierta = preferencia("ruta-abierta", null);
 const ahora = () => new Date().toISOString();
 const rutas = () => estado.datos.rutas;
 const rutaDe = (id) => rutas().find((r) => r.id === id);
+const PAIDEIA = () => new URL("../paideia-app/", location.href).href;
+const AVISO_PAIDEIA = () => `<div class="aviso"><p><b>Tus rutas ahora viven en Paideia.</b> Aquí quedan de consulta: lo que marcas como <b>Terminado</b> sigue avanzando sus pasos, también en Paideia. Para pasarlas allá (una sola vez): Paideia → Ajustes → Rutas → <i>Traer libros y rutas de Biblioteca</i>.</p>
+  <a class="boton chico" href="${escapar(PAIDEIA())}" target="_blank" rel="noopener">Abrir Paideia</a></div>`;
+const SOLO_CONSULTA = new Set(["abrir", "volver", "borrar"]);
 
 export function abrirRuta(id) {
   abierta = id;
@@ -22,8 +28,7 @@ function guardarRuta(r) {
 
 // El botón + de abajo (celular): en una ruta abierta agrega un paso; en la lista, crea una ruta.
 export function agregarEnRutas() {
-  const r = abierta && rutaDe(abierta);
-  if (r) abrirDialogoPaso(r); else abrirDialogoRuta(null);
+  toast("Las rutas nuevas se arman en Paideia");
 }
 
 export function iniciarRutas() {
@@ -32,6 +37,7 @@ export function iniciarRutas() {
     const b = e.target.closest("[data-ruta-accion]");
     if (!b) return;
     e.stopPropagation();
+    if (!SOLO_CONSULTA.has(b.dataset.rutaAccion)) return; // solo consulta: editar se hace en Paideia
     const r = rutaDe(abierta);
     const i = Number(b.dataset.i);
     switch (b.dataset.rutaAccion) {
@@ -93,11 +99,11 @@ export function pintarRutas() {
   const entradas = construir();
   const lista = [...rutas()].sort((a, b) => (b.actualizada || b.creada || "").localeCompare(a.actualizada || a.creada || ""));
   raiz.innerHTML = `
-    <div class="cabeza"><h1>Rutas de lectura</h1><div class="espaciador"></div>
-      <button class="boton primario" data-ruta-accion="nueva">+ Nueva ruta</button></div>
-    ${!lista.length ? vacio("Todavía no tienes rutas",
-      "Una ruta es una lista en orden de lo que quieres leer sobre un tema: libros en papel, PDFs de tu carpeta Lecturas, cosas que aún no tienes (van a tus deseos) o pasos de texto como “cap. 3 de…”.",
-      `<button class="boton primario" data-ruta-accion="nueva">Crear una ruta</button>`)
+    <div class="cabeza"><h1>Rutas de lectura</h1></div>
+    ${AVISO_PAIDEIA()}
+    ${!lista.length ? vacio("No tienes rutas guardadas aquí",
+      "Las rutas de lectura se arman ahora en Paideia, junto con tus rutas de estudio. Los libros que marques como Terminado aquí marcan sus pasos allá.",
+      `<a class="boton primario" href="${escapar(PAIDEIA())}" target="_blank" rel="noopener">Abrir Paideia</a>`)
     : `<div class="rejilla-rutas">${lista.map((x) => tarjetaRuta(x, resumenRuta(x, entradas))).join("")}</div>`}`;
 }
 
@@ -132,15 +138,14 @@ function pintarDetalle(raiz, r) {
     <div class="cabeza">
       <button class="boton fantasma" data-ruta-accion="volver">‹ Rutas</button>
       <div class="espaciador"></div>
-      <button class="boton" data-ruta-accion="editar">Editar</button>
       <button class="boton fantasma peligro" data-ruta-accion="borrar">Borrar</button>
     </div>
+    ${AVISO_PAIDEIA()}
     <h1 class="ruta-titulo">${escapar(r.nombre)}</h1>
     ${r.descripcion ? `<p class="ruta-descripcion">${escapar(r.descripcion)}</p>` : ""}
     <div class="ruta-resumen">${barra(s.avance)}<b>${s.hechos} de ${s.total}</b>${s.total ? `<small>${porcentaje(s.avance)}</small>` : ""}</div>
     <ol class="pasos">${s.pasos.map((x) => pasoHTML(x, s)).join("")}</ol>
-    <button class="boton primario" data-ruta-accion="paso">+ Agregar paso</button>
-    <p class="ayuda-chica">Un paso queda hecho cuando marcas el libro como <b>Terminado</b>, o con la casilla (útil si solo lees unos capítulos).</p>`;
+    <p class="ayuda-chica">Un paso queda hecho cuando marcas el libro como <b>Terminado</b>. Para cambiar la ruta, ábrela en Paideia.</p>`;
 }
 
 function pasoHTML(x, s) {
@@ -151,7 +156,7 @@ function pasoHTML(x, s) {
     : `<b>${escapar(p.texto || "Este libro ya no está en tu biblioteca")}</b>`;
   const lectura = e?.estado === "leyendo" ? `<span class="insignia lector">Leyendo${e.avance != null ? ` · ${porcentaje(e.avance)}` : ""}</span>` : "";
   return `<li class="paso ${hecho ? "hecho" : ""} ${esSiguiente ? "siguiente" : ""}">
-    <button type="button" class="paso-check" data-ruta-accion="hecho" data-i="${i}" ${auto ? "disabled title=\"Terminado\"" : ""} aria-pressed="${hecho}" aria-label="Hecho">${hecho ? "✓" : i + 1}</button>
+    <span class="paso-check" aria-label="${hecho ? "Hecho" : `Paso ${i + 1}`}"${auto ? " title=\"Terminado\"" : ""}>${hecho ? "✓" : i + 1}</span>
     ${e ? portada(e, "mini") : `<div class="portada mini portada-paso"><span>¶</span></div>`}
     <div class="paso-info">
       ${titulo}
@@ -159,14 +164,7 @@ function pasoHTML(x, s) {
       <span class="insignias">${dondeEsta(e)}${lectura}${esSiguiente ? `<span class="insignia siguiente">Sigue</span>` : ""}</span>
       ${p.nota ? `<small class="paso-nota">${escapar(p.nota)}</small>` : ""}
       ${p.tipo === "texto" ? `<div class="botones-fila">
-        <button type="button" class="boton chico" data-ruta-accion="a-deseos" data-i="${i}">Agregar a deseos</button>
         ${enlacesTiendas(p.texto).slice(0, 1).map(([n, u]) => `<a class="boton chico" href="${escapar(u)}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>` : ""}
-    </div>
-    <div class="paso-acciones">
-      <button type="button" class="boton boton-icono fantasma" data-ruta-accion="subir" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Subir">↑</button>
-      <button type="button" class="boton boton-icono fantasma" data-ruta-accion="bajar" data-i="${i}" ${i === s.total - 1 ? "disabled" : ""} aria-label="Bajar">↓</button>
-      <button type="button" class="boton boton-icono fantasma" data-ruta-accion="nota" data-i="${i}" aria-label="Nota" title="Nota">✎</button>
-      <button type="button" class="boton boton-icono fantasma" data-ruta-accion="quitar" data-i="${i}" aria-label="Quitar" title="Quitar">✕</button>
     </div>
   </li>`;
 }

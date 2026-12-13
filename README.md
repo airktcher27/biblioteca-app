@@ -4,7 +4,13 @@ Tus libros en papel y tus lecturas digitales en un solo lugar. Funciona en el PC
 cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*. Lo digital (lo que hay en tu carpeta
 **Lecturas**, si está en el lector y cuánto llevas) lo sube la **Estación del lector**.
 
-**Versión 0.5.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados) + Referencias**
+**Versión 0.6.0 · Fase 1 (catálogo y lectura) + Fase 2 (rutas, deseos, decisiones y subrayados) + Referencias**
+
+**Novedades de la 0.6.0 · las rutas viven en Paideia**
+- *Rutas* queda de consulta (ver avance y borrar). Las rutas se arman y se editan en Paideia; para pasarlas una vez:
+  Paideia → Ajustes → Rutas → *Traer libros y rutas de Biblioteca*.
+- Al marcar un libro como *Terminado*, Paideia web marca sus pasos sola la próxima vez que la abres en el mismo navegador.
+- Las referencias enviadas desde una ficha de Paideia muestran *Abrir su ficha* en Conexiones.
 
 **Novedades de la 0.5.0 · gestor de referencias APA 7**
 - Pestaña nueva **Referencias** (en el celular está dentro de *Universidad*, con el selector Lecturas | Referencias).
@@ -53,7 +59,8 @@ cifrada con un repo privado de GitHub, igual que *Finanzas*, *Semestre* y *Gym*.
 
 - **Rutas de lectura:** listas en orden que mezclan libros en papel, PDFs/EPUBs de Lecturas (también de la universidad),
   cosas que aún no tienes (quedan en *Deseos*) y pasos de texto (“cap. 3 de…”). Cada paso se marca solo al terminar el
-  libro, o con la casilla. *Inicio* muestra lo que sigue en cada ruta.
+  libro. *Inicio* muestra lo que sigue en cada ruta. Desde la 0.6.0 esta vista es de consulta: crear y editar rutas se
+  hace en Paideia.
 - **Deseos:** lo que quieres conseguir, en papel, en digital o cualquiera, con prioridad, precio, nota y la edición
   exacta (editorial, traductor, ISBN). Enlace a Buscalibre. *Ya lo tengo* lo pasa a tu biblioteca; lo digital sale solo
   cuando el archivo llega a Lecturas. Desde la ficha de un PDF: *Lo quiero en papel*.

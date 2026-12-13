@@ -1,5 +1,10 @@
 # Cambios
 
+## 0.6.0 · Rutas en Paideia
+- **Rutas** queda de consulta: tus rutas se arman y se editan en Paideia. Aquí ves el avance y puedes borrar una ruta; un aviso enlaza a Paideia y dice cómo pasarlas (Paideia → Ajustes → Rutas → *Traer libros y rutas de Biblioteca*).
+- Lo que marcas como **Terminado** sigue avanzando los pasos aquí y, al abrir Paideia web en el mismo navegador, también allá.
+- Referencias que llegan desde una ficha de Paideia (*Enviar a… → Referencias*) muestran **Abrir su ficha** en Conexiones.
+
 ## 0.5.0 · Referencias
 - Pestaña **Referencias**: agregar por DOI, PMID, ISBN o título (Crossref, doi.org, PubMed, Open Library), con aviso de duplicados.
 - Formato **APA 7** para artículos, libros, capítulos, tesis, informes, páginas web y ponencias; cita entre paréntesis y narrativa; clave `@autorañopalabra`.

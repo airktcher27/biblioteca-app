@@ -378,6 +378,7 @@ dialog > form { display: flex; flex-direction: column; min-height: 0; }
 .paso-check { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--borde); background: var(--fondo); font-weight: 700; font-size: 13px; color: var(--texto-2); cursor: pointer; margin-top: 2px; }
 .paso-check[aria-pressed="true"] { background: var(--bien); border-color: var(--bien); color: var(--superficie); }
 .paso-check:disabled { cursor: default; opacity: 1; }
+span.paso-check { display: inline-flex; align-items: center; justify-content: center; cursor: default; box-sizing: border-box; }
 .paso-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
 .paso-info .botones-fila { margin-top: 4px; }
 .enlace-titulo { border: 0; background: none; padding: 0; font: inherit; font-weight: 650; font-size: 15px; text-align: left; cursor: pointer; color: var(--texto); }

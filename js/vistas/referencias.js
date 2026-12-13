@@ -623,6 +623,7 @@ async function cargarConexiones() {
       <button type="button" class="boton chico fantasma" data-editor="quitar-pdf">Desunir</button></p>`);
   }
   partes.push(`<div class="conexion"><b>Notas:</b> <span id="ref-notas">buscando…</span> <button type="button" class="boton chico" data-editor="nueva-nota">Nueva nota en Notas</button></div>`);
+  if (r.paideia) partes.push(`<p class="conexion"><b>Paideia:</b> <a href="${escapar(new URL(`../paideia-app/#ficha/${encodeURIComponent(r.paideia)}`, location.href).href)}" target="_blank" rel="noopener">Abrir su ficha</a></p>`);
   if (ecoPosible()) partes.push(`<div class="conexion"><b>En tus lecturas (Eco):</b> <span id="ref-eco">buscando…</span></div>`);
   caja.innerHTML = partes.join("");
   // Notas
